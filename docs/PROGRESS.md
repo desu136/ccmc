@@ -1,7 +1,7 @@
 # Progress Log (`docs/PROGRESS.md`)
 
 **Current phase:** Phase A — Foundation  
-**Current task:** Task 0 complete; ready for Task 1 on `"next"`  
+**Current task:** Task 1 complete; ready for Task 2 on `"next"`  
 **Last updated:** 2026-12-15
 
 ---
@@ -10,8 +10,8 @@
 
 | Task | Title | Status | Commit |
 |---|---|---|---|
-| 0 | Intake and plan | Done | Task 0 commit |
-| 1 | Folder structure and tooling | Pending | — |
+| 0 | Intake and plan | Done | Task 0 commit (`9dc0505`) |
+| 1 | Folder structure and tooling | Done | Task 1 commit |
 | 2 | Environment and database connection | Pending | — |
 | 3 | Schema, migrations and seed | Pending | — |
 | 4 | Authentication | Pending | — |
@@ -34,6 +34,19 @@
 ---
 
 ## Completed Tasks
+
+### Task 1 — Folder structure and tooling
+- **What was done:**
+  - Created `package.json` and pinned lockfile (`package-lock.json`) with Next.js (`16.5.1`), React (`19.3.1`), Zod (`4.3.6`), Tailwind CSS v4 (`4.3.5` + `@tailwindcss/postcss`), strict TypeScript (`5.9.3`), ESLint (`9.39.5` + `eslint-config-next`), Prettier (`3.8.1`), Vitest (`5.1.2`), and Playwright (`1.59.1`).
+  - Configured `tsconfig.json` (`strict: true`, `noUncheckedIndexedAccess: true`), `next.config.ts` (`turbopack.root`), `postcss.config.mjs`, `eslint.config.mjs`, `.prettierrc`, `.prettierignore`, `vitest.config.mts`, `playwright.config.ts` (360x800 mobile Chromium viewport), and `.github/workflows/ci.yml`.
+  - Scaffolded the `PLAN.md` folder structure (`prisma/`, `src/app/(auth)/login/`, `src/app/(app)/{meal-check,students,contracts,reports/daily,staff}/`, `src/app/api/health/`, `src/features/*`, `src/components/ui/`, `src/lib/`, `tests/{integration,e2e}/`).
+  - Added minimal root page (`src/app/page.tsx`), `/api/health` route (`src/app/api/health/route.ts`), `src/lib/app-info.ts`, unit test (`src/lib/app-info.test.ts`), and mobile E2E smoke test (`tests/e2e/smoke.spec.ts`).
+- **Requirement IDs covered:** Tooling & architecture foundation (`NFR-MNT-01`, `NFR-COMP-01`, `NFR-COMP-04`).
+- **Decisions made:**
+  - Ignored `docs/` in `.prettierignore` so converted SRS tables remain untouched.
+  - Used `vitest.config.mts` (native ESM) and `turbopack.root` in `next.config.ts` to eliminate Vite/Turbopack warnings.
+- **Open questions / carry-forward notes:**
+  - `.github/workflows/ci.yml` currently runs lint, format, typecheck, unit tests, build, and E2E without Postgres; Task 2/3 will add a PostgreSQL service container for integration tests.
 
 ### Task 0 — Intake and plan (no application code)
 - **What was done:**

@@ -3,6 +3,7 @@
 This file holds the standing rules for every engineering session on the **Cafeteria Contract and Meal Management System (CAF-SRS-001 v1.0)**.
 
 ## Source of Truth
+
 - Functional & non-functional specification: `docs/SRS.md`
 - Implementation plan & task sequence: `docs/PLAN.md`
 - Current state & handoff notes: `docs/PROGRESS.md`
@@ -11,7 +12,9 @@ This file holds the standing rules for every engineering session on the **Cafete
 If `docs/PLAN.md` and `docs/SRS.md` conflict, or `docs/SRS.md` is ambiguous or silent on something affecting behavior, data, or security, **stop and ask the user**. Do not invent business rules.
 
 ## Working Protocol
+
 Execute **one task at a time**, in the exact order in `docs/PLAN.md`:
+
 1. Read `AGENTS.md`, `docs/PROGRESS.md`, the current task in `docs/PLAN.md`, and only the `docs/SRS.md` sections for its requirement IDs.
 2. State a short plan: files to create or change, and any questions.
 3. Implement only the current task. Do not build ahead or refactor unrelated code.
@@ -24,6 +27,7 @@ Execute **one task at a time**, in the exact order in `docs/PLAN.md`:
    - Never deploy to production or run migrations on it without my explicit approval.
 
 ## Architecture & Stack Rules
+
 - **Stack:** Next.js (App Router, Node.js runtime), TypeScript (`strict: true`), Tailwind CSS, Prisma ORM, PostgreSQL, Zod (server-side validation), Vitest (unit & integration), Playwright (E2E).
 - **One-way dependency flow:** `UI -> server actions / route handlers -> services -> repositories -> Prisma`.
 - **Components:** Server Components by default; Client Components only where interaction requires them.
@@ -33,6 +37,7 @@ Execute **one task at a time**, in the exact order in `docs/PLAN.md`:
 - **Versions:** Follow official documentation for the installed Next.js and Prisma versions; pin versions with a lockfile.
 
 ## Non-Negotiable Invariants
+
 1. **Server-side auth & authz:** Every protected read and write checks, on the server: a valid session, an active user, a cafeteria membership, and the role permission. Never take `cafeteria_id`, user ID, or role from the client.
 2. **Tenant isolation:** Every tenant query is scoped by the session's cafeteria. A record from another cafeteria behaves as "not found".
 3. **Server-side eligibility:** Eligibility is decided only on the server and rechecked inside the meal-recording transaction. The UI only displays it.
@@ -43,3 +48,21 @@ Execute **one task at a time**, in the exact order in `docs/PLAN.md`:
 8. **No optimistic meal commits:** Never show a meal as served until the server confirms the commit. No optimistic updates for meals.
 9. **Safe errors & privacy:** No secrets, password hashes, stack traces, or raw database errors reach the client.
 10. **Cafeteria-level config:** Timezone and currency come from the `cafeterias` record, not from hardcoded constants in application logic.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
