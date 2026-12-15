@@ -1,7 +1,7 @@
 # Progress Log (`docs/PROGRESS.md`)
 
 **Current phase:** Phase A — Foundation  
-**Current task:** Task 2 complete; ready for Task 3 on `"next"`  
+**Current task:** Task 3 complete; ready for Task 4 on `"next"`  
 **Last updated:** 2026-12-15
 
 ---
@@ -12,8 +12,8 @@
 |---|---|---|---|
 | 0 | Intake and plan | Done | Task 0 commit (`9dc0505`) |
 | 1 | Folder structure and tooling | Done | Task 1 commit (`e58488b`) |
-| 2 | Environment and database connection | Done | Task 2 commit |
-| 3 | Schema, migrations and seed | Pending | — |
+| 2 | Environment and database connection | Done | Task 2 commit (`6b944dd`) |
+| 3 | Schema, migrations and seed | Done | Task 3 commit |
 | 4 | Authentication | Pending | — |
 | 5 | Authorization and tenant isolation | Pending | — |
 | 6 | Mobile-first UI shell | Pending | — |
@@ -34,6 +34,20 @@
 ---
 
 ## Completed Tasks
+
+### Task 3 — Schema, migrations and seed
+- **What was done:**
+  - Modeled all 9 SRS tables (`cafeterias`, `users`, `cafeteria_memberships`, `students`, `contracts`, `meal_types`, `contract_meals`, `payments`, `meal_records`) plus `sessions` (`IMPL-02`) in `prisma/schema.prisma` with UUID keys (`Int` for `meal_types`), enums, indexes, and composite FKs (`IMPL-09`).
+  - Generated migration `prisma/migrations/20261215202306_init/migration.sql` with raw SQL extensions (`btree_gist`, `pg_trgm`), partial unique index (`meal_records_one_served_per_day_key`), exclusion constraint (`contracts_no_overlapping_active`), check constraints (`end_date >= start_date`, positive amounts, non-empty student name, required void/refund reasons), GIN trigram index (`students_full_name_trgm_idx`), and case-insensitive email unique index (`users_email_lower_key`).
+  - Implemented Argon2id password hashing using Node.js 24 native `crypto.argon2Sync` (`src/lib/password.ts`) and idempotent seeding (`prisma/seed-lib.ts`, `prisma/seed.ts`, `prisma/seed-register.mjs`) for the 3 `meal_types`, initial cafeteria (`Africa/Addis_Ababa`, `ETB`), and initial `OWNER` from environment variables.
+  - Added `prisma/migrate-test.mjs` (`db:test:migrate`) so `npm run test:integration` deploys migrations to `TEST_DATABASE_URL` before running Vitest integration suites sequentially (`fileParallelism: false`).
+  - Added integration tests (`tests/integration/schema-constraints.test.ts`, `tests/integration/seed.test.ts`) and unit tests (`src/lib/password.test.ts`).
+- **Requirement IDs covered:** `NFR-MNT-02`, `NFR-MNT-04`, `NFR-MNT-05`, `NFR-SEC-02`, SRS Section 7 & Appendix A, Invariants 4, 6, 7, 10.
+- **Decisions made:**
+  - Used Node.js 24 native `crypto.argon2Sync` (`argon2id`) and `module.registerHooks` for `prisma/seed.ts` instead of adding extra npm packages.
+  - Note: because raw SQL constraints exist in `migration.sql` beyond `schema.prisma` syntax, use `npx prisma migrate deploy` (and `--create-only` + edit when authoring future migrations) rather than bare `prisma migrate dev` drift prompts.
+- **Open questions / carry-forward notes:**
+  - `SEED_OWNER_EMAIL` and `SEED_OWNER_PASSWORD` in `.env.example` are for local dev only; never use those defaults in production.
 
 ### Task 2 — Environment and database connection
 - **What was done:**
