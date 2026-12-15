@@ -1,7 +1,7 @@
 # Progress Log (`docs/PROGRESS.md`)
 
-**Current phase:** Phase A — Foundation  
-**Current task:** Task 3 complete; ready for Task 4 on `"next"`  
+**Current phase:** Phase B — Access and shell  
+**Current task:** Task 4 complete; ready for Task 5 on `"next"`  
 **Last updated:** 2026-12-15
 
 ---
@@ -13,8 +13,8 @@
 | 0 | Intake and plan | Done | Task 0 commit (`9dc0505`) |
 | 1 | Folder structure and tooling | Done | Task 1 commit (`e58488b`) |
 | 2 | Environment and database connection | Done | Task 2 commit (`6b944dd`) |
-| 3 | Schema, migrations and seed | Done | Task 3 commit |
-| 4 | Authentication | Pending | — |
+| 3 | Schema, migrations and seed | Done | Task 3 commit (`a19ecbf`) |
+| 4 | Authentication | Done | Task 4 commit |
 | 5 | Authorization and tenant isolation | Pending | — |
 | 6 | Mobile-first UI shell | Pending | — |
 | 7 | Students | Pending | — |
@@ -34,6 +34,18 @@
 ---
 
 ## Completed Tasks
+
+### Task 4 — Authentication
+- **What was done:**
+  - Recorded `IMPL-13` in `docs/DECISIONS.md` confirming Node.js 24 native `crypto.argon2Sync` (`argon2id`) was used in Task 3 with zero external Argon2 npm packages added.
+  - Implemented `src/lib/csrf.ts` (`isSameOriginRequest`, `getClientIp`), `src/lib/session.ts` (`HttpOnly`, `SameSite=Lax`, `Secure` in production, `getCurrentSession`), `src/features/auth/schema.ts`, `src/features/auth/rate-limit.ts`, `src/features/auth/repository.ts`, and `src/features/auth/service.ts` (`loginWithPassword`, `authenticateSessionToken`, `logoutBySessionToken`, constant-time dummy Argon2id check for unknown emails).
+  - Implemented `POST /api/auth/login` and `POST /api/auth/logout`, mobile-first `/login` page (`src/app/(auth)/login/page.tsx`, `LoginForm`), protected `/meal-check` landing stub (`src/app/(app)/meal-check/page.tsx`, `LogoutButton`), and `/` redirect logic (`src/app/page.tsx`). No public registration route exists (`FR-AUTH-07`).
+  - Added unit tests (`src/lib/csrf.test.ts`, `src/features/auth/rate-limit.test.ts`) and PostgreSQL integration tests (`tests/integration/auth.test.ts`).
+- **Requirement IDs covered:** `FR-AUTH-01..04`, `FR-AUTH-07`, `NFR-SEC-02`, `NFR-SEC-03`, `UC-01`.
+- **Decisions made:**
+  - Session TTL set to 12 hours; `cafeteria_session` cookie uses `HttpOnly`, `SameSite=Lax`, and `Secure` when `NODE_ENV === "production"`.
+- **Open questions / carry-forward notes:**
+  - In-memory `LoginRateLimiter` is per-process; if scaled to multiple serverless instances in Task 19, consider moving rate-limit state to a shared store if needed.
 
 ### Task 3 — Schema, migrations and seed
 - **What was done:**
