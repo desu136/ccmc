@@ -17,6 +17,10 @@ test-results/
 playwright-report/
 blob-report/
 
+# TypeScript / Prisma generated
+*.tsbuildinfo
+src/generated/
+
 # OS / editor
 .DS_Store
 Thumbs.db

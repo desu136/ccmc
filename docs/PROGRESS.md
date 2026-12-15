@@ -1,7 +1,7 @@
 # Progress Log (`docs/PROGRESS.md`)
 
 **Current phase:** Phase A — Foundation  
-**Current task:** Task 1 complete; ready for Task 2 on `"next"`  
+**Current task:** Task 2 complete; ready for Task 3 on `"next"`  
 **Last updated:** 2026-12-15
 
 ---
@@ -11,8 +11,8 @@
 | Task | Title | Status | Commit |
 |---|---|---|---|
 | 0 | Intake and plan | Done | Task 0 commit (`9dc0505`) |
-| 1 | Folder structure and tooling | Done | Task 1 commit |
-| 2 | Environment and database connection | Pending | — |
+| 1 | Folder structure and tooling | Done | Task 1 commit (`e58488b`) |
+| 2 | Environment and database connection | Done | Task 2 commit |
 | 3 | Schema, migrations and seed | Pending | — |
 | 4 | Authentication | Pending | — |
 | 5 | Authorization and tenant isolation | Pending | — |
@@ -34,6 +34,21 @@
 ---
 
 ## Completed Tasks
+
+### Task 2 — Environment and database connection
+- **What was done:**
+  - Installed and pinned exact stable versions of `prisma` (`7.10.1`), `@prisma/client` (`7.10.1`), `@prisma/adapter-pg` (`7.10.1`), `pg` (`8.23.1`), `@types/pg` (`8.23.1`), `dotenv` (`18.0.10`), and `decimal.js` (`10.6.0`).
+  - Created `docker-compose.yml` with PostgreSQL 17 (`postgres:17`): `db` on `127.0.0.1:5433` with named volume `pgdata_dev`, and `db_test` on `127.0.0.1:5434` with `tmpfs` (and `db:test:reset` script). Host port `5432` is left untouched.
+  - Created `.env.example`, `prisma.config.ts`, minimal `prisma/schema.prisma`, and `src/lib/db.ts` (`PrismaPg` + `pg.Pool` singleton + `createDatabaseHandle`).
+  - Implemented `src/lib/env.ts` (Zod validation + guard preventing `TEST_DATABASE_URL` from matching `DATABASE_URL`), `src/lib/time.ts` (server-side cafeteria-timezone service date helpers), and `src/lib/money.ts` (`decimal.js` boundary conversion and string-only currency formatting, excluding JS `number` for money).
+  - Added unit tests (`src/lib/env.test.ts`, `src/lib/time.test.ts`, `src/lib/money.test.ts`) and PostgreSQL integration test (`tests/integration/db-connection.test.ts`).
+  - Updated `vitest.config.mts` (`TZ: "UTC"`), `.github/workflows/ci.yml` (`postgres:17` test service on port `5434`, `TZ: UTC`, integration tests), `.gitignore`, `.prettierignore`, `eslint.config.mjs`, and `docs/DECISIONS.md` (`IMPL-12`).
+  - Verified `btree_gist` (1.7) and `pg_trgm` (1.6) extensions can be created in the PostgreSQL 17 Docker image.
+- **Requirement IDs covered:** Environment & database foundation (`NFR-COMP-02`, `NFR-COMP-03`, `BR-09`, Invariants 5, 6, 10).
+- **Decisions made:**
+  - `IMPL-12`: Standardized on PostgreSQL 17 (`postgres:17`) on ports `5433` (dev) and `5434` (test) for managed host compatibility and `btree_gist`/`pg_trgm` support.
+- **Open questions / carry-forward notes:**
+  - Task 3 will model the full Prisma schema, raw SQL constraints (`btree_gist` exclusion, partial unique index, composite FKs, `pg_trgm` index, check constraints), and idempotent seed.
 
 ### Task 1 — Folder structure and tooling
 - **What was done:**
