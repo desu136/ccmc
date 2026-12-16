@@ -25,8 +25,8 @@
 | 12 | Atomic meal recording | Done | Task 12 commit (`24a5441`) |
 | 13 | Meal-check screen | Done | Task 13 commit (`c826fbf`) |
 | 14 | History and voiding | Done | Task 14 commit (`b4554f0`) |
-| 15 | Daily reports | Done | Task 15 commit |
-| 16 | Staff accounts | Pending | — |
+| 15 | Daily reports | Done | Task 15 commit (`72953ad`) |
+| 16 | Staff accounts | Done | Task 16 commit |
 | 17 | Security and failure review | Pending | — |
 | 18 | Acceptance and performance | Pending | — |
 | 19 | Deployment and handover | Pending | — |
@@ -237,4 +237,15 @@
 - **Requirement IDs covered:** `FR-REP-01`, `FR-REP-02`, `FR-REP-03`, `FR-REP-04`, `UC-06`, `AT-11`.
 - **Decisions made:**
   - Meal type tabs (`Breakfast`, `Lunch`, `Dinner`) filter the paginated served-student list via URL search params (`?serviceDate=YYYY-MM-DD&meal=CODE&page=N`) so reports remain shareable and server-rendered.
+- **Open questions / risks:** None.
+
+### Task 16: Staff accounts (`FR-AUTH-06`)
+- **What was done:**
+  - Added `src/features/staff/schema.ts` (and `schema.test.ts`), `repository.ts`, `service.ts`, and `actions.ts` for listing cafeteria accounts, creating `STAFF` accounts with async Argon2id password hashing, deactivating accounts (and deleting their active sessions immediately), and reactivating accounts.
+  - Enforced owner self-lockout prevention (`ConflictError` on self-deactivation or deactivating the last active owner), `STAFF` `ForbiddenError`, and cross-cafeteria `NotFoundError`.
+  - Added `src/features/staff/components/staff-create-form.tsx` and `staff-list.tsx` and wired them into `src/app/(app)/staff/page.tsx`.
+  - Added PostgreSQL integration tests (`tests/integration/staff.test.ts`) and mobile `360×800` Playwright E2E tests (`tests/e2e/staff.spec.ts`).
+- **Requirement IDs covered:** `FR-AUTH-06`.
+- **Decisions made:**
+  - Deactivating an account sets `users.is_active = false` and deletes all rows in `sessions` for that `userId` inside the same transaction so active sessions terminate immediately.
 - **Open questions / risks:** None.

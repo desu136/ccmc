@@ -32,7 +32,7 @@ test.describe("Mobile-first UI shell (360px viewport)", () => {
 
     // Submitting empty form via Enter displays visible validation feedback
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: /Email is required/i })).toBeVisible();
   });
 
   test("protected app routes redirect unauthenticated users to /login without overflow", async ({
