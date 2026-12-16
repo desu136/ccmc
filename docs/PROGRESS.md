@@ -1,7 +1,7 @@
 # Progress Log (`docs/PROGRESS.md`)
 
 **Current phase:** Phase C — Records  
-**Current task:** Task 8 complete; ready for Task 9 on `"next"`  
+**Current task:** Task 9 complete; ready for Task 10 on `"next"`  
 **Last updated:** 2026-12-16
 
 ---
@@ -18,8 +18,8 @@
 | 5 | Authorization and tenant isolation | Done | Task 5 commit (`7bc666f`) |
 | 6 | Mobile-first UI shell | Done | Task 6 commit (`17a4fd6`) |
 | 7 | Students | Done | Task 7 commit (`da10ae5`) |
-| 8 | Student search | Done | Task 8 commit |
-| 9 | Contracts | Pending | — |
+| 8 | Student search | Done | Task 8 commit (`43e549a`) |
+| 9 | Contracts | Done | Task 9 commit |
 | 10 | Payments | Pending | — |
 | 11 | Eligibility engine | Pending | — |
 | 12 | Atomic meal recording | Pending | — |
@@ -34,6 +34,18 @@
 ---
 
 ## Completed Tasks
+
+### Task 9 — Contracts
+- **What was done:**
+  - Implemented contract validation & lifecycle rules (`src/features/contracts/schema.ts`, `src/features/contracts/rules.ts`), cafeteria-scoped repository (`src/features/contracts/repository.ts`), service (`src/features/contracts/service.ts`), and Server Actions (`src/features/contracts/actions.ts`).
+  - Enforced `IMPL-04` state machine (`DRAFT -> ACTIVE`, `ACTIVE <-> SUSPENDED`, `DRAFT|ACTIVE|SUSPENDED -> CANCELLED`), `IMPL-05` (`DRAFT`-only editing, blocking `totalAmount < confirmed + pending`), `BR-11` (at least one meal required before activation), inclusive start/end dates (`FR-CON-09`), derived `isExpired` (`SRS 9.4`), and friendly `ConflictError` on `btree_gist` overlap exclusion (`23P01`).
+  - Built mobile-first contract screens (`/contracts`, `/contracts/new`, `/contracts/[id]`) with payment progress summary, meal checkboxes, draft editing, and `ConfirmDialog` for cancellation; linked contracts from `/students/[id]`.
+  - Added unit tests (`src/features/contracts/rules.test.ts`) and PostgreSQL integration tests (`tests/integration/contracts.test.ts`) covering inclusive dates, activation without meals, draft payment floor, simultaneous overlapping activations, `STAFF` denial, and cross-cafeteria isolation.
+- **Requirement IDs covered:** `FR-CON-01..09`, `BR-04`, `BR-10`, `BR-11`, `BR-12`, `UC-03`, `SRS 9.4`.
+- **Decisions made:**
+  - Contracts start in `DRAFT` so meals/dates/amount can be edited before explicit activation.
+- **Open questions / carry-forward notes:**
+  - Ready for Task 10 (Payments).
 
 ### Task 8 — Student search
 - **What was done:**

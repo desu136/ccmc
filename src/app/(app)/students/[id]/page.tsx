@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { listContracts } from "@/features/contracts/service";
 import { StudentForm } from "@/features/students/components/student-form";
 import { StudentStatusActions } from "@/features/students/components/student-status-actions";
 import { getStudentDetail } from "@/features/students/service";
 import { requirePageSession } from "@/lib/auth-guard";
 import { getDb } from "@/lib/db";
 import { NotFoundError, ValidationError } from "@/lib/errors";
+import { formatMoney } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
@@ -14,15 +16,18 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   const ctx = await requirePageSession("students:read");
   const { id } = await params;
 
+  const db = getDb();
   let student;
   try {
-    student = await getStudentDetail(getDb(), ctx, id);
+    student = await getStudentDetail(db, ctx, id);
   } catch (error) {
     if (error instanceof NotFoundError || error instanceof ValidationError) {
       notFound();
     }
     throw error;
   }
+
+  const studentContracts = await listContracts(db, ctx, { studentId: student.id, pageSize: 25 });
 
   return (
     <section className="space-y-5">
@@ -53,6 +58,46 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
             <dd className="text-base font-semibold text-slate-900">{student.mealRecordCount}</dd>
           </div>
         </dl>
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-slate-900">Contracts</h2>
+          <Link
+            href={`/contracts/new?studentId=${student.id}`}
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+          >
+            New contract
+          </Link>
+        </div>
+        {studentContracts.items.length === 0 ? (
+          <p className="text-sm text-slate-600">No contracts yet for this student.</p>
+        ) : (
+          <ul className="space-y-2.5">
+            {studentContracts.items.map((contract) => (
+              <li key={contract.id}>
+                <Link
+                  href={`/contracts/${contract.id}`}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3 hover:border-slate-400"
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      {contract.startDate} to {contract.endDate}
+                    </p>
+                    <p className="text-xs text-slate-600">
+                      Paid {formatMoney(contract.confirmedTotal, contract.currencyCode)} /{" "}
+                      {formatMoney(contract.totalAmount, contract.currencyCode)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <StatusBadge status={contract.status} />
+                    {contract.isExpired ? <StatusBadge status="EXPIRED" /> : null}
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
