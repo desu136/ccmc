@@ -1,8 +1,8 @@
 # Progress Log (`docs/PROGRESS.md`)
 
 **Current phase:** Phase B — Access and shell  
-**Current task:** Task 4 complete; ready for Task 5 on `"next"`  
-**Last updated:** 2026-12-15
+**Current task:** Task 5 complete; ready for Task 6 on `"next"`  
+**Last updated:** 2026-12-16
 
 ---
 
@@ -14,8 +14,8 @@
 | 1 | Folder structure and tooling | Done | Task 1 commit (`e58488b`) |
 | 2 | Environment and database connection | Done | Task 2 commit (`6b944dd`) |
 | 3 | Schema, migrations and seed | Done | Task 3 commit (`a19ecbf`) |
-| 4 | Authentication | Done | Task 4 commit |
-| 5 | Authorization and tenant isolation | Pending | — |
+| 4 | Authentication | Done | Task 4 commit (`c34bce9`) |
+| 5 | Authorization and tenant isolation | Done | Task 5 commit |
 | 6 | Mobile-first UI shell | Pending | — |
 | 7 | Students | Pending | — |
 | 8 | Student search | Pending | — |
@@ -34,6 +34,18 @@
 ---
 
 ## Completed Tasks
+
+### Task 5 — Authorization and tenant isolation
+- **What was done:**
+  - Implemented centralized typed permission map (`src/lib/permissions.ts`) enforcing `IMPL-01` (`OWNER` all permissions; `STAFF` restricted to `students:search`, `eligibility:read`, `meals:record`).
+  - Implemented safe domain error classes and JSON mapper (`src/lib/errors.ts`), server authorization guards (`src/lib/auth-guard.ts`: `requireAuth`, `requireApiSession`, `requirePageSession`) returning a typed `AuthContext`, and cafeteria-scoped repository helpers (`src/lib/tenant.ts`: `scopeWhereByCafeteria`, `assertTenantRecord`).
+  - Updated `src/app/(app)/meal-check/page.tsx` to use `requirePageSession("meals:record")`.
+  - Created a reusable two-cafeteria integration fixture (`tests/integration/fixtures/two-cafeterias.ts`) and added unit (`src/lib/permissions.test.ts`) and integration tests (`tests/integration/authorization.test.ts`) proving unauthenticated requests, forbidden `STAFF` actions, and cross-cafeteria reads/writes fail safely.
+- **Requirement IDs covered:** `FR-AUTH-05`, `NFR-SEC-01`, `NFR-SEC-04`, `BR-15`, `AT-12`.
+- **Decisions made:**
+  - Cross-cafeteria lookups unwrap via `assertTenantRecord` to `NotFoundError` (404) so records in other cafeterias behave identically to non-existent records.
+- **Open questions / carry-forward notes:**
+  - Every subsequent feature task will reuse `tests/integration/fixtures/two-cafeterias.ts` to verify role permissions and tenant isolation on its own operations.
 
 ### Task 4 — Authentication
 - **What was done:**
