@@ -1,7 +1,7 @@
 # Progress Log (`docs/PROGRESS.md`)
 
 **Current phase:** Phase D — Meal operations (the core)  
-**Current task:** Task 10 complete; ready for Task 11 on `"next"`  
+**Current task:** Task 11 complete; ready for Task 12 on `"next"`  
 **Last updated:** 2026-12-16
 
 ---
@@ -20,8 +20,8 @@
 | 7 | Students | Done | Task 7 commit (`da10ae5`) |
 | 8 | Student search | Done | Task 8 commit (`43e549a`) |
 | 9 | Contracts | Done | Task 9 commit (`29e5a58`) |
-| 10 | Payments | Done | Task 10 commit |
-| 11 | Eligibility engine | Pending | — |
+| 10 | Payments | Done | Task 10 commit (`77e4bb7`) |
+| 11 | Eligibility engine | Done | Task 11 commit |
 | 12 | Atomic meal recording | Pending | — |
 | 13 | Meal-check screen | Pending | — |
 | 14 | History and voiding | Pending | — |
@@ -34,6 +34,17 @@
 ---
 
 ## Completed Tasks
+
+### Task 11 — Eligibility engine
+- **What was done:**
+  - Implemented pure eligibility engine `evaluateStudentEligibility` (`src/features/meals/eligibility.ts`) returning `AVAILABLE`, `SERVED`, or `UNAVAILABLE` with explicit reason codes for each meal type, applying SRS 9.2 checks 2–6 in order.
+  - Implemented minimal-query service `getStudentEligibility` (`src/features/meals/service.ts`, authorizing `eligibility:read` first per `IMPL-08`, computing service date in cafeteria timezone, and loading meal types + student/contracts/payments/today's served records in 2 parallel queries) and `GET /api/students/[id]/eligibility`.
+  - Added table-driven unit tests (`src/features/meals/eligibility.test.ts`) covering every rule, contract state, payment state, and inclusive date boundary, plus PostgreSQL integration tests (`tests/integration/eligibility.test.ts`) covering `STAFF` access, Addis Ababa midnight rollover, voided-meal exclusion, and cross-cafeteria isolation.
+- **Requirement IDs covered:** `FR-ELG-01..09`, `BR-03..09`, `BR-16`, `SRS 9.2`, `IMPL-08`.
+- **Decisions made:**
+  - None beyond `IMPL-08` (authorize first, then checks 1–6).
+- **Open questions / carry-forward notes:**
+  - Ready for Task 12 (Atomic meal recording).
 
 ### Task 10 — Payments
 - **What was done:**
