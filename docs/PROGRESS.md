@@ -1,7 +1,7 @@
 # Progress Log (`docs/PROGRESS.md`)
 
 **Current phase:** Phase D — Meal operations (the core)  
-**Current task:** Task 11 complete; ready for Task 12 on `"next"`  
+**Current task:** Task 12 complete; ready for Task 13 on `"next"`  
 **Last updated:** 2026-12-16
 
 ---
@@ -21,8 +21,8 @@
 | 8 | Student search | Done | Task 8 commit (`43e549a`) |
 | 9 | Contracts | Done | Task 9 commit (`29e5a58`) |
 | 10 | Payments | Done | Task 10 commit (`77e4bb7`) |
-| 11 | Eligibility engine | Done | Task 11 commit |
-| 12 | Atomic meal recording | Pending | — |
+| 11 | Eligibility engine | Done | Task 11 commit (`4a5921e`) |
+| 12 | Atomic meal recording | Done | Task 12 commit |
 | 13 | Meal-check screen | Pending | — |
 | 14 | History and voiding | Pending | — |
 | 15 | Daily reports | Pending | — |
@@ -34,6 +34,17 @@
 ---
 
 ## Completed Tasks
+
+### Task 12 — Atomic meal recording
+- **What was done:**
+  - Added `recordMealSchema` (`src/features/meals/schema.ts`), transactional `recordMeal` (`src/features/meals/service.ts`), and `POST /api/meals/record` (`src/app/api/meals/record/route.ts`, guarded by `isSameOriginRequest` + `requireApiSession("meals:record")`).
+  - Inside a single PostgreSQL transaction, `recordMeal` acquires `FOR UPDATE` row locks on the student and their contracts, reruns `evaluateStudentEligibility`, inserts the `SERVED` record, and maps partial unique-index violations (`23505` / `P2002`) to `ConflictError("Already served today.")`.
+  - Added PostgreSQL integration tests (`tests/integration/meal-recording.test.ts`) covering `AT-03..09`, 25 simultaneous requests producing exactly 1 `SERVED` row, simulated database failure rollback, and cross-cafeteria isolation.
+- **Requirement IDs covered:** `FR-MEAL-01..08`, `NFR-REL-01`, `NFR-REL-02`, `NFR-REL-06`, `AT-03..09`.
+- **Decisions made:**
+  - Lock both `students` and `contracts` rows with `FOR UPDATE` inside `recordMeal` so concurrent contract suspension/cancellation or payment refunds serialize cleanly with meal recording.
+- **Open questions / carry-forward notes:**
+  - Ready for Task 13 (Meal-check screen).
 
 ### Task 11 — Eligibility engine
 - **What was done:**
