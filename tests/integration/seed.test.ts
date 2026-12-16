@@ -55,6 +55,8 @@ describe("Database seed idempotency", () => {
     expect(membershipCount).toBe(1);
     expect(first.cafeteria.timezone).toBe("Africa/Addis_Ababa");
     expect(first.cafeteria.currencyCode).toBe("ETB");
-    expect(verifyPassword(config.ownerPassword, second.owner.passwordHash)).toBe(true);
+    await expect(verifyPassword(config.ownerPassword, second.owner.passwordHash)).resolves.toBe(
+      true,
+    );
   });
 });

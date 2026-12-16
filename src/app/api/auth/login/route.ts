@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getClientIp, isSameOriginRequest } from "@/lib/csrf";
+import { isSameOriginRequest } from "@/lib/csrf";
 import { getDb } from "@/lib/db";
 import { buildSessionCookieOptions, SESSION_COOKIE_NAME } from "@/lib/session";
 import { loginWithPassword } from "@/features/auth/service";
@@ -32,7 +32,6 @@ export async function POST(request: Request) {
     const result = await loginWithPassword(getDb(), {
       email,
       password,
-      clientIp: getClientIp(request),
     });
 
     if (!result.ok) {

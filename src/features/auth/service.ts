@@ -1,7 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { MembershipRole, PrismaClient } from "@/generated/prisma/client";
 import { hashPassword, verifyPassword } from "@/lib/password";
-import { loginRateLimiter, type LoginRateLimiter } from "@/features/auth/rate-limit";
 import {
   createSessionRecord,
   deleteSessionByTokenHash,
@@ -12,14 +11,13 @@ import { loginSchema } from "@/features/auth/schema";
 
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password.";
-const RATE_LIMITED_MESSAGE = "Too many sign-in attempts. Please wait a few minutes and try again.";
 
-let cachedDummyHash: string | null = null;
-function getDummyPasswordHash(): string {
-  if (!cachedDummyHash) {
-    cachedDummyHash = hashPassword("dummy-password-for-timing-normalization");
+let cachedDummyHashPromise: Promise<string> | null = null;
+function getDummyPasswordHash(): Promise<string> {
+  if (!cachedDummyHashPromise) {
+    cachedDummyHashPromise = hashPassword("dummy-password-for-timing-normalization");
   }
-  return cachedDummyHash;
+  return cachedDummyHashPromise;
 }
 
 /** Hashes a raw session token with SHA-256 before database storage or lookup. */
@@ -50,18 +48,19 @@ export type LoginResult =
     }
   | {
       ok: false;
-      status: 400 | 401 | 429;
+      status: 400 | 401;
       message: string;
     };
 
 /**
- * Authenticates an active user with a cafeteria membership, enforces login rate limits,
- * and creates a server-side hashed session.
+ * Authenticates an active user with a cafeteria membership and creates a
+ * server-side hashed session. Runs a constant-time dummy Argon2id check
+ * when the email is unknown so timing does not leak account existence.
  */
 export async function loginWithPassword(
   client: PrismaClient,
-  input: { email: string; password: string; clientIp: string },
-  options: { now?: Date; rateLimiter?: LoginRateLimiter } = {},
+  input: { email: string; password: string },
+  options: { now?: Date } = {},
 ): Promise<LoginResult> {
   const parsed = loginSchema.safeParse({
     email: input.email,
@@ -77,23 +76,13 @@ export async function loginWithPassword(
   }
 
   const now = options.now ?? new Date();
-  const limiter = options.rateLimiter ?? loginRateLimiter;
   const { email, password } = parsed.data;
 
-  if (limiter.isBlocked(input.clientIp, email, now.getTime())) {
-    return {
-      ok: false,
-      status: 429,
-      message: RATE_LIMITED_MESSAGE,
-    };
-  }
-
   const user = await findUserForLoginByEmail(client, email);
-  const hashToVerify = user ? user.passwordHash : getDummyPasswordHash();
-  const passwordMatches = verifyPassword(password, hashToVerify);
+  const hashToVerify = user ? user.passwordHash : await getDummyPasswordHash();
+  const passwordMatches = await verifyPassword(password, hashToVerify);
 
   if (!user || !passwordMatches || !user.isActive || user.memberships.length !== 1) {
-    limiter.recordFailure(input.clientIp, email, now.getTime());
     return {
       ok: false,
       status: 401,
@@ -102,8 +91,6 @@ export async function loginWithPassword(
   }
 
   const membership = user.memberships[0]!;
-  limiter.recordSuccess(input.clientIp, email);
-
   const token = randomBytes(32).toString("base64url");
   const tokenHash = hashSessionToken(token);
   const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);

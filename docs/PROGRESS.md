@@ -37,15 +37,17 @@
 
 ### Task 4 — Authentication
 - **What was done:**
-  - Recorded `IMPL-13` in `docs/DECISIONS.md` confirming Node.js 24 native `crypto.argon2Sync` (`argon2id`) was used in Task 3 with zero external Argon2 npm packages added.
-  - Implemented `src/lib/csrf.ts` (`isSameOriginRequest`, `getClientIp`), `src/lib/session.ts` (`HttpOnly`, `SameSite=Lax`, `Secure` in production, `getCurrentSession`), `src/features/auth/schema.ts`, `src/features/auth/rate-limit.ts`, `src/features/auth/repository.ts`, and `src/features/auth/service.ts` (`loginWithPassword`, `authenticateSessionToken`, `logoutBySessionToken`, constant-time dummy Argon2id check for unknown emails).
+  - Recorded `IMPL-13` (async `crypto.argon2` with zero external Argon2 packages) and `IMPL-14` (dropped in-memory login rate limiter by owner decision) in `docs/DECISIONS.md`.
+  - Implemented `src/lib/csrf.ts` (`isSameOriginRequest`), `src/lib/session.ts` (`HttpOnly`, `SameSite=Lax`, `Secure` in production, `getCurrentSession`), `src/features/auth/schema.ts`, `src/features/auth/repository.ts`, and `src/features/auth/service.ts` (`loginWithPassword`, `authenticateSessionToken`, `logoutBySessionToken`, constant-time dummy Argon2id check for unknown emails).
+  - Updated `src/lib/password.ts` to use Node.js 24's async `crypto.argon2` (`promisify(argon2)`) so login hashing does not block the event loop during meal-rush traffic.
   - Implemented `POST /api/auth/login` and `POST /api/auth/logout`, mobile-first `/login` page (`src/app/(auth)/login/page.tsx`, `LoginForm`), protected `/meal-check` landing stub (`src/app/(app)/meal-check/page.tsx`, `LogoutButton`), and `/` redirect logic (`src/app/page.tsx`). No public registration route exists (`FR-AUTH-07`).
-  - Added unit tests (`src/lib/csrf.test.ts`, `src/features/auth/rate-limit.test.ts`) and PostgreSQL integration tests (`tests/integration/auth.test.ts`).
+  - Added unit tests (`src/lib/csrf.test.ts`, `src/lib/password.test.ts`) and PostgreSQL integration tests (`tests/integration/auth.test.ts`).
 - **Requirement IDs covered:** `FR-AUTH-01..04`, `FR-AUTH-07`, `NFR-SEC-02`, `NFR-SEC-03`, `UC-01`.
 - **Decisions made:**
   - Session TTL set to 12 hours; `cafeteria_session` cookie uses `HttpOnly`, `SameSite=Lax`, and `Secure` when `NODE_ENV === "production"`.
+  - Dropped in-memory login rate limiter (`IMPL-14`); can be added later with a shared store if needed.
 - **Open questions / carry-forward notes:**
-  - In-memory `LoginRateLimiter` is per-process; if scaled to multiple serverless instances in Task 19, consider moving rate-limit state to a shared store if needed.
+  - Ready for Task 5 (Authorization and tenant isolation).
 
 ### Task 3 — Schema, migrations and seed
 - **What was done:**

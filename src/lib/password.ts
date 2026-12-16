@@ -1,4 +1,7 @@
-import { argon2Sync, randomBytes, timingSafeEqual } from "node:crypto";
+import { argon2, randomBytes, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+
+const argon2Async = promisify(argon2);
 
 const ARGON2_MEMORY_KIB = 19_456; // 19 MiB (OWASP minimum for Argon2id)
 const ARGON2_PASSES = 2;
@@ -7,15 +10,16 @@ const ARGON2_TAG_LENGTH = 32;
 const SALT_LENGTH = 16;
 
 /**
- * Hashes a plaintext password using Argon2id via Node.js native `crypto.argon2Sync`.
+ * Hashes a plaintext password asynchronously using Argon2id via Node.js native
+ * `crypto.argon2` so hashing does not block the event loop.
  * Output format: `argon2id$m=<mem>,t=<passes>,p=<parallel>$<salt_b64>$<hash_b64>`.
  */
-export function hashPassword(password: string): string {
+export async function hashPassword(password: string): Promise<string> {
   if (password.length < 8) {
     throw new Error("Password must be at least 8 characters");
   }
   const salt = randomBytes(SALT_LENGTH);
-  const derived = argon2Sync("argon2id", {
+  const derived = await argon2Async("argon2id", {
     message: password,
     nonce: salt,
     parallelism: ARGON2_PARALLELISM,
@@ -32,8 +36,8 @@ export function hashPassword(password: string): string {
   ].join("$");
 }
 
-/** Verifies a plaintext password against a stored Argon2id hash in constant time. */
-export function verifyPassword(password: string, storedHash: string): boolean {
+/** Verifies a plaintext password asynchronously against a stored Argon2id hash in constant time. */
+export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
   const parts = storedHash.split("$");
   if (parts.length !== 4 || parts[0] !== "argon2id") {
     return false;
@@ -71,7 +75,7 @@ export function verifyPassword(password: string, storedHash: string): boolean {
     return false;
   }
 
-  const derived = argon2Sync("argon2id", {
+  const derived = await argon2Async("argon2id", {
     message: password,
     nonce: salt,
     parallelism,

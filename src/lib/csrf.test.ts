@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getClientIp, isSameOriginRequest } from "@/lib/csrf";
+import { isSameOriginRequest } from "@/lib/csrf";
 
 describe("CSRF same-origin verification", () => {
   it("accepts matching Origin and Host headers", () => {
@@ -59,15 +59,5 @@ describe("CSRF same-origin verification", () => {
         }),
       ),
     ).toBe(false);
-  });
-});
-
-describe("getClientIp", () => {
-  it("extracts first IP from x-forwarded-for or falls back cleanly", () => {
-    const req = new Request("http://127.0.0.1:3000", {
-      headers: { "x-forwarded-for": "203.0.113.5, 10.0.0.1" },
-    });
-    expect(getClientIp(req)).toBe("203.0.113.5");
-    expect(getClientIp(new Request("http://127.0.0.1:3000"))).toBe("unknown");
   });
 });

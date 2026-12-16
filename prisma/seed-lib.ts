@@ -43,7 +43,7 @@ export function parseSeedConfigFromEnv(
  * Safe to execute multiple times without duplicating rows.
  */
 export async function seedDatabase(client: PrismaClient, config: SeedConfig) {
-  const passwordHash = hashPassword(config.ownerPassword);
+  const passwordHash = await hashPassword(config.ownerPassword);
 
   return client.$transaction(async (tx) => {
     for (const mealType of INITIAL_MEAL_TYPES) {
