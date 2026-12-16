@@ -1,7 +1,7 @@
 # Progress Log (`docs/PROGRESS.md`)
 
 **Current phase:** Phase D — Meal operations (the core)  
-**Current task:** Task 12 complete; ready for Task 13 on `"next"`  
+**Current task:** Task 13 complete; ready for Task 14 on `"next"`  
 **Last updated:** 2026-12-16
 
 ---
@@ -22,8 +22,8 @@
 | 9 | Contracts | Done | Task 9 commit (`29e5a58`) |
 | 10 | Payments | Done | Task 10 commit (`77e4bb7`) |
 | 11 | Eligibility engine | Done | Task 11 commit (`4a5921e`) |
-| 12 | Atomic meal recording | Done | Task 12 commit |
-| 13 | Meal-check screen | Pending | — |
+| 12 | Atomic meal recording | Done | Task 12 commit (`24a5441`) |
+| 13 | Meal-check screen | Done | Task 13 commit |
 | 14 | History and voiding | Pending | — |
 | 15 | Daily reports | Pending | — |
 | 16 | Staff accounts | Pending | — |
@@ -34,6 +34,18 @@
 ---
 
 ## Completed Tasks
+
+### Task 13 — Meal-check screen
+- **What was done:**
+  - Enhanced `StudentSearch` (`src/features/students/components/student-search.tsx`) and `FormField` (`src/components/ui/form-field.tsx`) with `resetSignal` and input ref focus so clearing for the next student is immediate.
+  - Built the mobile-first `MealCheckWorkspace` (`src/features/meals/components/meal-check-workspace.tsx`): autofocused search, student & contract card (status, validity, payment progress, permitted meals, cafeteria-local service date), and three large `>= 56px` meal buttons (`Breakfast`, `Lunch`, `Dinner`) on one screen.
+  - Enforced no optimistic meal commits: buttons disable while saving, success shows confirmation + `"Next student"` quick reset and refreshes eligibility from the server, and lost connections explicitly warn `"The meal was NOT confirmed"` and recheck status.
+  - Added Playwright mobile E2E test (`tests/e2e/meal-check.spec.ts`) covering sign-in, student/contract/payment setup, search -> select -> record Lunch -> refresh to `Served`, and simulated network failure on Dinner; updated `.github/workflows/ci.yml` to migrate/seed `postgres_test` for E2E.
+- **Requirement IDs covered:** `SRS 4.1`, `9.1`, `NFR-USE-02`, `UC-04`, `UC-05`, `AT-13`, `AT-15`.
+- **Decisions made:**
+  - None.
+- **Open questions / carry-forward notes:**
+  - Ready for Phase E: Task 14 (History and voiding).
 
 ### Task 12 — Atomic meal recording
 - **What was done:**

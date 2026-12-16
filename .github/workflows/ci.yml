@@ -65,5 +65,18 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
+      - name: Migrate and seed E2E database
+        env:
+          DATABASE_URL: postgresql://cafeteria:cafeteria_test_password@127.0.0.1:5434/cafeteria_test?schema=public
+          SEED_CAFETERIA_NAME: Main Campus Cafeteria
+          SEED_OWNER_NAME: Cafeteria Owner
+          SEED_OWNER_EMAIL: owner@cafeteria.local
+          SEED_OWNER_PASSWORD: ChangeMe123!
+        run: npx prisma migrate deploy && npm run db:seed
+
       - name: Run end-to-end tests
+        env:
+          DATABASE_URL: postgresql://cafeteria:cafeteria_test_password@127.0.0.1:5434/cafeteria_test?schema=public
+          SEED_OWNER_EMAIL: owner@cafeteria.local
+          SEED_OWNER_PASSWORD: ChangeMe123!
         run: npm run test:e2e

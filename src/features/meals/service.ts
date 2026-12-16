@@ -163,8 +163,7 @@ function isUniqueMealViolation(error: unknown): boolean {
     return true;
   }
   return (
-    typeof err.message === "string" &&
-    err.message.includes("meal_records_one_served_per_day_key")
+    typeof err.message === "string" && err.message.includes("meal_records_one_served_per_day_key")
   );
 }
 

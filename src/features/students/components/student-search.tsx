@@ -28,11 +28,17 @@ export interface StudentSearchProps {
   mode: "select" | "navigate";
   onSelectStudent?: (student: StudentSearchResultItem) => void;
   autoFocus?: boolean;
+  resetSignal?: number;
 }
 
 const DEBOUNCE_MS = 250;
 
-export function StudentSearch({ mode, onSelectStudent, autoFocus = false }: StudentSearchProps) {
+export function StudentSearch({
+  mode,
+  onSelectStudent,
+  autoFocus = false,
+  resetSignal = 0,
+}: StudentSearchProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<StudentSearchResultItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -44,8 +50,36 @@ export function StudentSearch({ mode, onSelectStudent, autoFocus = false }: Stud
   const [hasSearched, setHasSearched] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
 
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const requestCounterRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const prevResetSignalRef = useRef(resetSignal);
+
+  function resetSearchState() {
+    abortControllerRef.current?.abort();
+    requestCounterRef.current += 1;
+    setQuery("");
+    setResults([]);
+    setTotal(0);
+    setPage(1);
+    setHasMore(false);
+    setIsLoading(false);
+    setError(null);
+    setHasSearched(false);
+  }
+
+  useEffect(() => {
+    if (resetSignal !== prevResetSignalRef.current) {
+      prevResetSignalRef.current = resetSignal;
+      // Defer reset to avoid synchronous setState-in-effect lint rule while focusing input
+      const id = setTimeout(() => {
+        resetSearchState();
+        inputRef.current?.focus();
+      }, 0);
+      return () => clearTimeout(id);
+    }
+    return undefined;
+  }, [resetSignal]);
 
   function handleQueryChange(nextQuery: string) {
     setQuery(nextQuery);
@@ -159,6 +193,7 @@ export function StudentSearch({ mode, onSelectStudent, autoFocus = false }: Stud
   return (
     <div className="space-y-4">
       <FormField
+        ref={inputRef}
         id="student-search"
         name="student-search"
         type="search"

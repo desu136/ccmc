@@ -1,17 +1,26 @@
-import type { InputHTMLAttributes } from "react";
+import type { InputHTMLAttributes, Ref } from "react";
 
 export interface FormFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   id: string;
   label: string;
   error?: string | null;
   hint?: string;
+  ref?: Ref<HTMLInputElement>;
 }
 
 /**
  * Large, plain mobile-first form input (>= 48px height, 16px text to avoid mobile zoom)
  * with accessible label, hint, and inline validation error rendering.
  */
-export function FormField({ id, label, error, hint, className = "", ...props }: FormFieldProps) {
+export function FormField({
+  id,
+  label,
+  error,
+  hint,
+  className = "",
+  ref,
+  ...props
+}: FormFieldProps) {
   const errorId = error ? `${id}-error` : undefined;
   const hintId = hint ? `${id}-hint` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
@@ -22,6 +31,7 @@ export function FormField({ id, label, error, hint, className = "", ...props }: 
         {label}
       </label>
       <input
+        ref={ref}
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
