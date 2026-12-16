@@ -4,6 +4,8 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { ContractForm } from "@/features/contracts/components/contract-form";
 import { ContractStatusActions } from "@/features/contracts/components/contract-status-actions";
 import { getContractDetail, listMealTypesForContracts } from "@/features/contracts/service";
+import { PaymentForm } from "@/features/payments/components/payment-form";
+import { PaymentList } from "@/features/payments/components/payment-list";
 import { requirePageSession } from "@/lib/auth-guard";
 import { getDb } from "@/lib/db";
 import { NotFoundError, ValidationError } from "@/lib/errors";
@@ -91,6 +93,22 @@ export default async function ContractDetailPage({ params }: { params: Promise<{
         <h2 className="mb-3 text-lg font-semibold text-slate-900">Contract status</h2>
         <ContractStatusActions contractId={contract.id} status={contract.status} />
       </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-4 text-lg font-semibold text-slate-900">Payments</h2>
+        <PaymentList payments={contract.payments} currencyCode={contract.currencyCode} />
+      </div>
+
+      {contract.status !== "CANCELLED" ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="mb-4 text-lg font-semibold text-slate-900">Record payment</h2>
+          <PaymentForm
+            contractId={contract.id}
+            currencyCode={contract.currencyCode}
+            suggestedAmount={contract.remainingBalance}
+          />
+        </div>
+      ) : null}
 
       {contract.status === "DRAFT" ? (
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">

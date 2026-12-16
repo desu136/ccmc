@@ -1,7 +1,7 @@
 # Progress Log (`docs/PROGRESS.md`)
 
-**Current phase:** Phase C — Records  
-**Current task:** Task 9 complete; ready for Task 10 on `"next"`  
+**Current phase:** Phase D — Meal operations (the core)  
+**Current task:** Task 10 complete; ready for Task 11 on `"next"`  
 **Last updated:** 2026-12-16
 
 ---
@@ -19,8 +19,8 @@
 | 6 | Mobile-first UI shell | Done | Task 6 commit (`17a4fd6`) |
 | 7 | Students | Done | Task 7 commit (`da10ae5`) |
 | 8 | Student search | Done | Task 8 commit (`43e549a`) |
-| 9 | Contracts | Done | Task 9 commit |
-| 10 | Payments | Pending | — |
+| 9 | Contracts | Done | Task 9 commit (`29e5a58`) |
+| 10 | Payments | Done | Task 10 commit |
 | 11 | Eligibility engine | Pending | — |
 | 12 | Atomic meal recording | Pending | — |
 | 13 | Meal-check screen | Pending | — |
@@ -34,6 +34,19 @@
 ---
 
 ## Completed Tasks
+
+### Task 10 — Payments
+- **What was done:**
+  - Implemented `calculatePaymentTotals` (`src/features/payments/calculation.ts`), Zod payment schemas (`src/features/payments/schema.ts`), transactional payment service (`src/features/payments/service.ts`), and Server Actions (`src/features/payments/actions.ts`).
+  - Implemented `IMPL-10` (`PENDING` by default unless `"money received"` is ticked; `PENDING -> CONFIRMED` or `FAILED`; `DRAFT`/`ACTIVE`/`SUSPENDED` accept payments, `CANCELLED` rejects) and `IMPL-06` (`OWNER`-only `CONFIRMED -> REFUNDED` with required reason and confirmation step, retaining record and excluding from confirmed totals).
+  - Used PostgreSQL `SELECT ... FOR UPDATE` row locking on the contract row so concurrent payment entries or confirmations cannot exceed the contract balance (`FR-PAY-07`).
+  - Added mobile-first `PaymentForm` and `PaymentList` components to `/contracts/[id]`.
+  - Added unit tests (`src/features/payments/calculation.test.ts`) and PostgreSQL integration tests (`tests/integration/payments.test.ts`) covering partial, exact, pending, failed, refunded, Decimal precision, `FOR UPDATE` concurrency, `STAFF` denial, and cross-cafeteria isolation.
+- **Requirement IDs covered:** `FR-PAY-01..09`, `BR-05`, `BR-06`, `BR-17`, `SRS 9.3`.
+- **Decisions made:**
+  - Remaining entry balance deducts both `CONFIRMED` and `PENDING` payments so confirming existing `PENDING` entries cannot overpay the contract.
+- **Open questions / carry-forward notes:**
+  - Ready for Phase D (Meal operations): Task 11 (Eligibility engine).
 
 ### Task 9 — Contracts
 - **What was done:**
