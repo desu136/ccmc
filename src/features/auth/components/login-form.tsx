@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { StatusBanner } from "@/components/ui/feedback-states";
@@ -16,6 +16,11 @@ export function LoginForm() {
     "validation-error",
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const hydrated = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,7 +56,12 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
+    <form
+      onSubmit={handleSubmit}
+      data-hydrated={hydrated ? "true" : "false"}
+      className="mt-6 space-y-5"
+      noValidate
+    >
       {error ? <StatusBanner tone={errorTone} message={error} /> : null}
 
       <FormField

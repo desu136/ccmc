@@ -5,6 +5,7 @@ test.describe("Mobile-first UI shell (360px viewport)", () => {
     page,
   }) => {
     await page.goto("/login");
+    await expect(page.locator('form[data-hydrated="true"]')).toBeVisible();
 
     const hasHorizontalOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,

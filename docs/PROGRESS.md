@@ -1,7 +1,7 @@
 # Progress Log (`docs/PROGRESS.md`)
 
-**Current phase:** Phase B — Access and shell  
-**Current task:** Task 6 complete; ready for Task 7 on `"next"`  
+**Current phase:** Phase C — Records  
+**Current task:** Task 7 complete; ready for Task 8 on `"next"`  
 **Last updated:** 2026-12-16
 
 ---
@@ -16,8 +16,8 @@
 | 3 | Schema, migrations and seed | Done | Task 3 commit (`a19ecbf`) |
 | 4 | Authentication | Done | Task 4 commit (`c34bce9`) |
 | 5 | Authorization and tenant isolation | Done | Task 5 commit (`7bc666f`) |
-| 6 | Mobile-first UI shell | Done | Task 6 commit |
-| 7 | Students | Pending | — |
+| 6 | Mobile-first UI shell | Done | Task 6 commit (`17a4fd6`) |
+| 7 | Students | Done | Task 7 commit |
 | 8 | Student search | Pending | — |
 | 9 | Contracts | Pending | — |
 | 10 | Payments | Pending | — |
@@ -34,6 +34,17 @@
 ---
 
 ## Completed Tasks
+
+### Task 7 — Students
+- **What was done:**
+  - Implemented student number formatting and query parsing (`src/features/students/format.ts`, `CAF-000125` format per `IMPL-03`), Zod validation (`src/features/students/schema.ts`, required `fullName` max 160, optional `phone`, nothing else per `NFR-SEC-07`), cafeteria-scoped repository (`src/features/students/repository.ts`), service (`src/features/students/service.ts`), and Server Actions (`src/features/students/actions.ts`).
+  - Built mobile-first student pages and components: `/students` (paginated list with status badges), `/students/new` (registration form), and `/students/[id]` (detail view with contract/meal history counts, edit form, and deactivate with `ConfirmDialog` / reactivate).
+  - Added unit tests (`src/features/students/format.test.ts`, `src/features/students/schema.test.ts`) and PostgreSQL integration tests (`tests/integration/students.test.ts`) verifying concurrent unique student number generation, history preservation on deactivation/reactivation, `STAFF` permission denial, and cross-cafeteria isolation.
+- **Requirement IDs covered:** `FR-STU-01..07`, `BR-01..03`, `BR-12`, `UC-02`, `UC-08`, `AT-01`.
+- **Decisions made:**
+  - Student mutations use Next.js Server Actions (`src/features/students/actions.ts`) backed by `requireApiSession("students:write")` and `service.ts`.
+- **Open questions / carry-forward notes:**
+  - Ready for Task 8 (Student search).
 
 ### Task 6 — Mobile-first UI shell
 - **What was done:**

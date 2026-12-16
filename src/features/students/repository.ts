@@ -1,0 +1,114 @@
+import type { PrismaClient, StudentStatus } from "@/generated/prisma/client";
+import type { AuthContext } from "@/lib/auth-guard";
+import { assertTenantRecord, scopeWhereByCafeteria } from "@/lib/tenant";
+
+const STUDENT_LIST_SELECT = {
+  id: true,
+  studentNumber: true,
+  fullName: true,
+  phone: true,
+  status: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+/** Lists students in the authenticated cafeteria, paginated newest-first. */
+export async function listStudentsInCafeteria(
+  client: PrismaClient,
+  ctx: AuthContext,
+  options: { limit: number; offset: number },
+) {
+  const where = scopeWhereByCafeteria(ctx, {});
+  const [items, total] = await Promise.all([
+    client.student.findMany({
+      where,
+      select: STUDENT_LIST_SELECT,
+      orderBy: [{ createdAt: "desc" }, { studentNumber: "desc" }],
+      take: options.limit,
+      skip: options.offset,
+    }),
+    client.student.count({ where }),
+  ]);
+
+  return { items, total };
+}
+
+/** Finds a student by ID within the authenticated cafeteria, including history counts. */
+export async function findStudentDetailInCafeteria(
+  client: PrismaClient,
+  ctx: AuthContext,
+  studentId: string,
+) {
+  const record = await client.student.findFirst({
+    where: scopeWhereByCafeteria(ctx, { id: studentId }),
+    select: {
+      ...STUDENT_LIST_SELECT,
+      _count: {
+        select: {
+          contracts: true,
+          mealRecords: true,
+        },
+      },
+    },
+  });
+
+  return assertTenantRecord(record);
+}
+
+/** Creates a new student in the authenticated cafeteria using DB-generated student_number. */
+export async function createStudentInCafeteria(
+  client: PrismaClient,
+  ctx: AuthContext,
+  data: { fullName: string; phone: string | null },
+) {
+  return client.student.create({
+    data: {
+      cafeteriaId: ctx.cafeteria.id,
+      fullName: data.fullName,
+      phone: data.phone,
+      status: "ACTIVE",
+    },
+    select: STUDENT_LIST_SELECT,
+  });
+}
+
+/** Updates a student's fullName and phone within the authenticated cafeteria. */
+export async function updateStudentInCafeteria(
+  client: PrismaClient,
+  ctx: AuthContext,
+  studentId: string,
+  data: { fullName: string; phone: string | null },
+) {
+  const updated = await client.student.updateMany({
+    where: scopeWhereByCafeteria(ctx, { id: studentId }),
+    data: {
+      fullName: data.fullName,
+      phone: data.phone,
+    },
+  });
+
+  if (updated.count === 0) {
+    assertTenantRecord(null);
+  }
+
+  return findStudentDetailInCafeteria(client, ctx, studentId);
+}
+
+/** Deactivates or reactivates a student within the authenticated cafeteria without deleting history. */
+export async function setStudentStatusInCafeteria(
+  client: PrismaClient,
+  ctx: AuthContext,
+  studentId: string,
+  status: StudentStatus,
+) {
+  const updated = await client.student.updateMany({
+    where: scopeWhereByCafeteria(ctx, { id: studentId }),
+    data: { status },
+  });
+
+  if (updated.count === 0) {
+    assertTenantRecord(null);
+  }
+
+  return findStudentDetailInCafeteria(client, ctx, studentId);
+}
