@@ -2,12 +2,19 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { StatusBanner } from "@/components/ui/feedback-states";
+import { FormField } from "@/components/ui/form-field";
+import { UI_STRINGS } from "@/lib/strings";
 
 export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [errorTone, setErrorTone] = useState<"validation-error" | "network-error">(
+    "validation-error",
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -28,72 +35,53 @@ export function LoginForm() {
       } | null;
 
       if (!response.ok) {
-        setError(payload?.error ?? "Invalid email or password.");
+        setErrorTone("validation-error");
+        setError(payload?.error ?? UI_STRINGS.auth.invalidCredentialsFallback);
         return;
       }
 
       router.push(payload?.redirectTo ?? "/meal-check");
       router.refresh();
     } catch {
-      setError("Network error. Check your connection and try again.");
+      setErrorTone("network-error");
+      setError(UI_STRINGS.auth.networkError);
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
-      {error ? (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800"
-        >
-          {error}
-        </div>
-      ) : null}
+    <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
+      {error ? <StatusBanner tone={errorTone} message={error} /> : null}
 
-      <div>
-        <label htmlFor="email" className="block text-sm font-medium text-slate-800">
-          Email
-        </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          disabled={isSubmitting}
-          className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none"
-          placeholder="staff@cafeteria.local"
-        />
-      </div>
-
-      <div>
-        <label htmlFor="password" className="block text-sm font-medium text-slate-800">
-          Password
-        </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          disabled={isSubmitting}
-          className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none"
-        />
-      </div>
-
-      <button
-        type="submit"
+      <FormField
+        id="email"
+        name="email"
+        type="email"
+        label={UI_STRINGS.auth.emailLabel}
+        autoComplete="email"
+        required
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
         disabled={isSubmitting}
-        className="min-h-11 w-full rounded-lg bg-slate-900 px-4 py-2.5 text-base font-medium text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {isSubmitting ? "Signing in..." : "Sign in"}
-      </button>
+        placeholder={UI_STRINGS.auth.emailPlaceholder}
+      />
+
+      <FormField
+        id="password"
+        name="password"
+        type="password"
+        label={UI_STRINGS.auth.passwordLabel}
+        autoComplete="current-password"
+        required
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+        disabled={isSubmitting}
+      />
+
+      <Button type="submit" disabled={isSubmitting} fullWidth>
+        {isSubmitting ? UI_STRINGS.auth.signingInButton : UI_STRINGS.auth.signInButton}
+      </Button>
     </form>
   );
 }

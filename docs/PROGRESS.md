@@ -1,7 +1,7 @@
 # Progress Log (`docs/PROGRESS.md`)
 
 **Current phase:** Phase B — Access and shell  
-**Current task:** Task 5 complete; ready for Task 6 on `"next"`  
+**Current task:** Task 6 complete; ready for Task 7 on `"next"`  
 **Last updated:** 2026-12-16
 
 ---
@@ -15,8 +15,8 @@
 | 2 | Environment and database connection | Done | Task 2 commit (`6b944dd`) |
 | 3 | Schema, migrations and seed | Done | Task 3 commit (`a19ecbf`) |
 | 4 | Authentication | Done | Task 4 commit (`c34bce9`) |
-| 5 | Authorization and tenant isolation | Done | Task 5 commit |
-| 6 | Mobile-first UI shell | Pending | — |
+| 5 | Authorization and tenant isolation | Done | Task 5 commit (`7bc666f`) |
+| 6 | Mobile-first UI shell | Done | Task 6 commit |
 | 7 | Students | Pending | — |
 | 8 | Student search | Pending | — |
 | 9 | Contracts | Pending | — |
@@ -34,6 +34,18 @@
 ---
 
 ## Completed Tasks
+
+### Task 6 — Mobile-first UI shell
+- **What was done:**
+  - Created centralized English UI strings (`src/lib/strings.ts`, `IMPL-07` / `NFR-COMP-04`).
+  - Built large, plain, high-contrast mobile-first UI primitives in `src/components/ui/`: `Button` (`>= 48px` height), `FormField` (`>= 48px` height, inline validation errors), `StatusBadge` (consistent SRS states), `StatusBanner` / `LoadingState` / `EmptyState` / `NetworkErrorState`, `ConfirmDialog` (keyboard-accessible modal with `Escape` and focus management), and `AppShell` (360px-first sticky header, role-aware navigation, skip-to-content link).
+  - Wired `ProtectedAppLayout` (`src/app/(app)/layout.tsx`) and permission-guarded placeholder pages for `/students`, `/contracts`, `/reports/daily`, and `/staff`; updated `LoginForm`, `LogoutButton`, `/login`, and `/meal-check` to use the shared UI primitives.
+  - Added unit tests (`src/components/ui/app-shell.test.ts`) and mobile 360×800 E2E tests (`tests/e2e/ui-shell.spec.ts`) verifying touch target heights (`>= 44px`), zero horizontal overflow, keyboard navigation (`Tab` / `Enter`), and protected-route redirects.
+- **Requirement IDs covered:** `SRS 4.1`, `NFR-USE-01`, `NFR-USE-03..05`, `NFR-COMP-04`.
+- **Decisions made:**
+  - `STAFF` navigation shows only `Meal Check` (no bottom/top nav tabs), while `OWNER` sees `Meal Check`, `Students`, `Reports`, and `Staff` in a 4-column bar that fits 360px viewports without horizontal scrolling.
+- **Open questions / carry-forward notes:**
+  - Ready for Phase C (Records): Task 7 (Students).
 
 ### Task 5 — Authorization and tenant isolation
 - **What was done:**
