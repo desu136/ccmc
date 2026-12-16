@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/feedback-states";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { StudentSearch } from "@/features/students/components/student-search";
 import { listStudents } from "@/features/students/service";
 import { requirePageSession } from "@/lib/auth-guard";
 import { getDb } from "@/lib/db";
@@ -33,6 +34,10 @@ export default async function StudentsPage({
         >
           Register student
         </Link>
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <StudentSearch mode="navigate" />
       </div>
 
       {result.items.length === 0 ? (

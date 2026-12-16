@@ -1,4 +1,4 @@
-import type { PrismaClient, StudentStatus } from "@/generated/prisma/client";
+import type { Prisma, PrismaClient, StudentStatus } from "@/generated/prisma/client";
 import type { AuthContext } from "@/lib/auth-guard";
 import { assertTenantRecord, scopeWhereByCafeteria } from "@/lib/tenant";
 
@@ -111,4 +111,72 @@ export async function setStudentStatusInCafeteria(
   }
 
   return findStudentDetailInCafeteria(client, ctx, studentId);
+}
+
+/**
+ * Searches students within the authenticated cafeteria using indexed lookups:
+ * exact `(cafeteria_id, student_number)` first when `parsedStudentNumber` is non-null,
+ * followed by paginated partial name matches (`ILIKE` backed by `pg_trgm` GIN index).
+ */
+export async function searchStudentsInCafeteria(
+  client: PrismaClient,
+  ctx: AuthContext,
+  options: {
+    query: string;
+    parsedStudentNumber: bigint | null;
+    limit: number;
+    offset: number;
+  },
+) {
+  const exactMatch =
+    options.parsedStudentNumber !== null
+      ? await client.student.findFirst({
+          where: scopeWhereByCafeteria(ctx, { studentNumber: options.parsedStudentNumber }),
+          select: STUDENT_LIST_SELECT,
+        })
+      : null;
+
+  const nameWhere: Prisma.StudentWhereInput = scopeWhereByCafeteria(ctx, {
+    fullName: {
+      contains: options.query,
+      mode: "insensitive" as const,
+    },
+    ...(exactMatch ? { id: { not: exactMatch.id } } : {}),
+  });
+
+  const nameTotal = await client.student.count({ where: nameWhere });
+  const total = nameTotal + (exactMatch ? 1 : 0);
+
+  if (exactMatch && options.offset === 0) {
+    const remainingSlots = Math.max(0, options.limit - 1);
+    const nameMatches =
+      remainingSlots > 0
+        ? await client.student.findMany({
+            where: nameWhere,
+            select: STUDENT_LIST_SELECT,
+            orderBy: [{ fullName: "asc" }, { studentNumber: "asc" }],
+            take: remainingSlots,
+            skip: 0,
+          })
+        : [];
+
+    return {
+      items: [exactMatch, ...nameMatches],
+      total,
+    };
+  }
+
+  const adjustedOffset = exactMatch ? Math.max(0, options.offset - 1) : options.offset;
+  const nameMatches = await client.student.findMany({
+    where: nameWhere,
+    select: STUDENT_LIST_SELECT,
+    orderBy: [{ fullName: "asc" }, { studentNumber: "asc" }],
+    take: options.limit,
+    skip: adjustedOffset,
+  });
+
+  return {
+    items: nameMatches,
+    total,
+  };
 }

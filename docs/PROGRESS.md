@@ -1,7 +1,7 @@
 # Progress Log (`docs/PROGRESS.md`)
 
 **Current phase:** Phase C — Records  
-**Current task:** Task 7 complete; ready for Task 8 on `"next"`  
+**Current task:** Task 8 complete; ready for Task 9 on `"next"`  
 **Last updated:** 2026-12-16
 
 ---
@@ -17,8 +17,8 @@
 | 4 | Authentication | Done | Task 4 commit (`c34bce9`) |
 | 5 | Authorization and tenant isolation | Done | Task 5 commit (`7bc666f`) |
 | 6 | Mobile-first UI shell | Done | Task 6 commit (`17a4fd6`) |
-| 7 | Students | Done | Task 7 commit |
-| 8 | Student search | Pending | — |
+| 7 | Students | Done | Task 7 commit (`da10ae5`) |
+| 8 | Student search | Done | Task 8 commit |
 | 9 | Contracts | Pending | — |
 | 10 | Payments | Pending | — |
 | 11 | Eligibility engine | Pending | — |
@@ -34,6 +34,18 @@
 ---
 
 ## Completed Tasks
+
+### Task 8 — Student search
+- **What was done:**
+  - Implemented indexed cafeteria-scoped search (`searchStudentsInCafeteria` in `src/features/students/repository.ts`, `searchStudents` in `src/features/students/service.ts`, `searchStudentsSchema` in `src/features/students/schema.ts`): exact ID match (`CAF-000125`, `000125`, or `125`) first, followed by paginated partial name search (`ILIKE` backed by `students_full_name_trgm_idx`).
+  - Added `GET /api/students/search` (`src/app/api/students/search/route.ts`) guarded by `requireApiSession("students:search")` (accessible to both `OWNER` and `STAFF`).
+  - Built debounced `StudentSearch` client component (`src/features/students/components/student-search.tsx`) with `AbortController` + monotonic request ID to ignore stale responses, loading state, `"No student found"` empty state, network-error retry, and paginated `"Load more results"`; wired into `/meal-check` (`MealCheckWorkspace`) and `/students`.
+  - Added integration tests (`tests/integration/student-search.test.ts`) verifying exact-ID priority, pagination, `STAFF` access, tenant isolation, and `EXPLAIN (FORMAT JSON)` index usage (`students_cafeteria_id_student_number_key` and `students_full_name_trgm_idx`) on a 10,000-student dataset.
+- **Requirement IDs covered:** `FR-SRCH-01..07`, `NFR-PER-03..05`, `AT-02`.
+- **Decisions made:**
+  - Used `250ms` debounce with `AbortController` and monotonic request counter to prevent out-of-order search responses from overwriting newer input.
+- **Open questions / carry-forward notes:**
+  - Ready for Task 9 (Contracts).
 
 ### Task 7 — Students
 - **What was done:**

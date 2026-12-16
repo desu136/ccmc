@@ -2,16 +2,18 @@ import type { PrismaClient, StudentStatus } from "@/generated/prisma/client";
 import type { AuthContext } from "@/lib/auth-guard";
 import { ForbiddenError, ValidationError } from "@/lib/errors";
 import { hasPermission } from "@/lib/permissions";
-import { formatStudentNumber } from "@/features/students/format";
+import { formatStudentNumber, parseStudentNumberQuery } from "@/features/students/format";
 import {
   createStudentInCafeteria,
   findStudentDetailInCafeteria,
   listStudentsInCafeteria,
+  searchStudentsInCafeteria,
   setStudentStatusInCafeteria,
   updateStudentInCafeteria,
 } from "@/features/students/repository";
 import {
   createStudentSchema,
+  searchStudentsSchema,
   studentIdSchema,
   updateStudentSchema,
 } from "@/features/students/schema";
@@ -192,5 +194,46 @@ export async function reactivateStudent(
     ...toSummaryDto(updated),
     contractCount: updated._count.contracts,
     mealRecordCount: updated._count.mealRecords,
+  };
+}
+
+/** Searches students by exact ID or partial name with pagination (OWNER and STAFF). */
+export async function searchStudents(
+  client: PrismaClient,
+  ctx: AuthContext,
+  input: { q: string; page?: number; pageSize?: number },
+): Promise<{
+  items: StudentSummaryDto[];
+  total: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}> {
+  if (!hasPermission(ctx.role, "students:search")) {
+    throw new ForbiddenError();
+  }
+
+  const parsed = searchStudentsSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new ValidationError(parsed.error.issues[0]?.message ?? "Invalid search query.");
+  }
+
+  const { q, page, pageSize } = parsed.data;
+  const offset = (page - 1) * pageSize;
+  const parsedStudentNumber = parseStudentNumberQuery(q);
+
+  const { items, total } = await searchStudentsInCafeteria(client, ctx, {
+    query: q,
+    parsedStudentNumber,
+    limit: pageSize,
+    offset,
+  });
+
+  return {
+    items: items.map(toSummaryDto),
+    total,
+    page,
+    pageSize,
+    hasMore: offset + items.length < total,
   };
 }
