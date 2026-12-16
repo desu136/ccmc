@@ -24,8 +24,8 @@
 | 11 | Eligibility engine | Done | Task 11 commit (`4a5921e`) |
 | 12 | Atomic meal recording | Done | Task 12 commit (`24a5441`) |
 | 13 | Meal-check screen | Done | Task 13 commit (`c826fbf`) |
-| 14 | History and voiding | Done | Task 14 commit |
-| 15 | Daily reports | Pending | — |
+| 14 | History and voiding | Done | Task 14 commit (`b4554f0`) |
+| 15 | Daily reports | Done | Task 15 commit |
 | 16 | Staff accounts | Pending | — |
 | 17 | Security and failure review | Pending | — |
 | 18 | Acceptance and performance | Pending | — |
@@ -227,4 +227,14 @@
 - **Requirement IDs covered:** `FR-HIST-01`, `FR-HIST-02`, `FR-HIST-03`, `FR-HIST-04`, `FR-HIST-05`, `BR-13`, `BR-14`, `NFR-REL-03`, `NFR-REL-04`, `UC-07`, `AT-10`.
 - **Decisions made:**
   - Student meal history is embedded on `/students/[id]`, and date-based meal history lives at `/meals/history` (defaulting to today in `ctx.cafeteria.timezone`), both owner-only per `IMPL-01`.
+- **Open questions / risks:** None.
+
+### Task 15: Daily reports (`FR-REP-01..04; UC-06; AT-11`)
+- **What was done:**
+  - Added `src/features/reports/schema.ts` (and `schema.test.ts`), `repository.ts`, and `service.ts` (`getDailyMealReport`) for daily served meal counts (`Breakfast`, `Lunch`, `Dinner`) and paginated served-student lists per meal type.
+  - Replaced the placeholder `src/app/(app)/reports/daily/page.tsx` with the live owner-only Daily Reports page: date selector defaulting to today in the cafeteria's timezone, clickable meal-type count tabs (`Breakfast`, `Lunch`, `Dinner`), paginated served-student list excluding `VOIDED` records, and empty state when counts are zero.
+  - Added PostgreSQL integration tests (`tests/integration/daily-reports.test.ts`) and mobile `360×800` Playwright E2E tests (`tests/e2e/daily-reports.spec.ts`).
+- **Requirement IDs covered:** `FR-REP-01`, `FR-REP-02`, `FR-REP-03`, `FR-REP-04`, `UC-06`, `AT-11`.
+- **Decisions made:**
+  - Meal type tabs (`Breakfast`, `Lunch`, `Dinner`) filter the paginated served-student list via URL search params (`?serviceDate=YYYY-MM-DD&meal=CODE&page=N`) so reports remain shareable and server-rendered.
 - **Open questions / risks:** None.
