@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { listContracts } from "@/features/contracts/service";
+import { MealHistoryList } from "@/features/meals/components/meal-history-list";
+import { listStudentMealHistory } from "@/features/meals/service";
 import { StudentForm } from "@/features/students/components/student-form";
 import { StudentStatusActions } from "@/features/students/components/student-status-actions";
 import { getStudentDetail } from "@/features/students/service";
@@ -9,6 +11,7 @@ import { requirePageSession } from "@/lib/auth-guard";
 import { getDb } from "@/lib/db";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { formatMoney } from "@/lib/money";
+import { hasPermission } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +30,11 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     throw error;
   }
 
-  const studentContracts = await listContracts(db, ctx, { studentId: student.id, pageSize: 25 });
+  const [studentContracts, mealHistory] = await Promise.all([
+    listContracts(db, ctx, { studentId: student.id, pageSize: 25 }),
+    listStudentMealHistory(db, ctx, student.id, { pageSize: 25 }),
+  ]);
+  const canVoid = hasPermission(ctx.role, "meals:void");
 
   return (
     <section className="space-y-5">
@@ -98,6 +105,24 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
             ))}
           </ul>
         )}
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-slate-900">Meal history</h2>
+          <Link
+            href="/meals/history"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100"
+          >
+            History by date
+          </Link>
+        </div>
+        <MealHistoryList
+          items={mealHistory.items}
+          cafeteriaTimezone={ctx.cafeteria.timezone}
+          canVoid={canVoid}
+          emptyMessage="No meals recorded yet for this student."
+        />
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">

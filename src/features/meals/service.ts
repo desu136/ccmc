@@ -1,5 +1,6 @@
 import type {
   ContractStatus,
+  MealRecordStatus,
   MealTypeCode,
   PrismaClient,
   StudentStatus,
@@ -7,7 +8,7 @@ import type {
 import type { AuthContext } from "@/lib/auth-guard";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { hasPermission } from "@/lib/permissions";
-import { getServiceDate, getServiceDateString } from "@/lib/time";
+import { formatDateOnly, getServiceDate, getServiceDateString } from "@/lib/time";
 import { formatStudentNumber } from "@/features/students/format";
 import { studentIdSchema } from "@/features/students/schema";
 import {
@@ -15,7 +16,19 @@ import {
   type ContractSummaryForEligibility,
   type MealEligibilityDecision,
 } from "@/features/meals/eligibility";
-import { recordMealSchema } from "@/features/meals/schema";
+import {
+  findMealRecordById,
+  listDateMealRecords,
+  listStudentMealRecords,
+  markMealRecordVoided,
+  type MealHistoryRow,
+} from "@/features/meals/repository";
+import {
+  mealHistoryQuerySchema,
+  recordMealSchema,
+  voidMealSchema,
+  type VoidMealInput,
+} from "@/features/meals/schema";
 
 export interface StudentEligibilityDto {
   student: {
@@ -334,4 +347,191 @@ export async function recordMeal(
     }
     throw error;
   }
+}
+
+export interface MealHistoryItemDto {
+  id: string;
+  studentId: string;
+  studentNumber: string;
+  studentName: string;
+  studentStatus: StudentStatus;
+  contractId: string;
+  mealTypeId: number;
+  mealTypeCode: MealTypeCode;
+  mealTypeName: string;
+  serviceDate: string;
+  servedAt: Date;
+  servedByName: string;
+  status: MealRecordStatus;
+  voidedAt: Date | null;
+  voidedByName: string | null;
+  voidReason: string | null;
+}
+
+export interface MealHistoryPageDto {
+  items: MealHistoryItemDto[];
+  total: number;
+  page: number;
+  pageSize: number;
+  serviceDate: string | null;
+}
+
+function toMealHistoryDto(row: MealHistoryRow): MealHistoryItemDto {
+  return {
+    id: row.id,
+    studentId: row.student.id,
+    studentNumber: formatStudentNumber(row.student.studentNumber),
+    studentName: row.student.fullName,
+    studentStatus: row.student.status,
+    contractId: row.contractId,
+    mealTypeId: row.mealType.id,
+    mealTypeCode: row.mealType.code,
+    mealTypeName: row.mealType.name,
+    serviceDate: formatDateOnly(row.serviceDate),
+    servedAt: row.servedAt,
+    servedByName: row.servedBy.fullName,
+    status: row.status,
+    voidedAt: row.voidedAt,
+    voidedByName: row.voidedBy?.fullName ?? null,
+    voidReason: row.voidReason,
+  };
+}
+
+/**
+ * Lists paginated meal history (SERVED and VOIDED) for one student in the
+ * caller's cafeteria (FR-HIST-01, NFR-REL-03).
+ */
+export async function listStudentMealHistory(
+  client: PrismaClient,
+  ctx: AuthContext,
+  studentId: string,
+  rawQuery?: { page?: unknown; pageSize?: unknown },
+): Promise<MealHistoryPageDto> {
+  if (!hasPermission(ctx.role, "meals:history")) {
+    throw new ForbiddenError();
+  }
+
+  const parsedId = studentIdSchema.safeParse(studentId);
+  if (!parsedId.success) {
+    throw new ValidationError("Invalid student ID.");
+  }
+
+  const parsedQuery = mealHistoryQuerySchema.safeParse(rawQuery ?? {});
+  if (!parsedQuery.success) {
+    throw new ValidationError(parsedQuery.error.issues[0]?.message ?? "Invalid history query.");
+  }
+
+  const student = await client.student.findFirst({
+    where: { id: parsedId.data, cafeteriaId: ctx.cafeteria.id },
+    select: { id: true },
+  });
+  if (!student) {
+    throw new NotFoundError();
+  }
+
+  const { page, pageSize } = parsedQuery.data;
+  const skip = (page - 1) * pageSize;
+
+  const result = await listStudentMealRecords(client, {
+    cafeteriaId: ctx.cafeteria.id,
+    studentId: student.id,
+    skip,
+    take: pageSize,
+  });
+
+  return {
+    items: result.items.map(toMealHistoryDto),
+    total: result.total,
+    page,
+    pageSize,
+    serviceDate: null,
+  };
+}
+
+/**
+ * Lists paginated meal records (SERVED and VOIDED) for a selected service date
+ * in the caller's cafeteria, defaulting to today in the cafeteria's timezone (FR-HIST-02).
+ */
+export async function listDateMealHistory(
+  client: PrismaClient,
+  ctx: AuthContext,
+  rawQuery?: { serviceDate?: unknown; page?: unknown; pageSize?: unknown },
+  now: Date = new Date(),
+): Promise<MealHistoryPageDto> {
+  if (!hasPermission(ctx.role, "meals:history")) {
+    throw new ForbiddenError();
+  }
+
+  const parsedQuery = mealHistoryQuerySchema.safeParse(rawQuery ?? {});
+  if (!parsedQuery.success) {
+    throw new ValidationError(parsedQuery.error.issues[0]?.message ?? "Invalid history query.");
+  }
+
+  const serviceDateString =
+    parsedQuery.data.serviceDate ?? getServiceDateString(ctx.cafeteria.timezone, now);
+  const serviceDate = new Date(`${serviceDateString}T00:00:00.000Z`);
+  const { page, pageSize } = parsedQuery.data;
+  const skip = (page - 1) * pageSize;
+
+  const result = await listDateMealRecords(client, {
+    cafeteriaId: ctx.cafeteria.id,
+    serviceDate,
+    skip,
+    take: pageSize,
+  });
+
+  return {
+    items: result.items.map(toMealHistoryDto),
+    total: result.total,
+    page,
+    pageSize,
+    serviceDate: serviceDateString,
+  };
+}
+
+/**
+ * Voids an incorrectly recorded meal with a required reason while preserving
+ * the original record and preventing double-voiding (FR-HIST-03, FR-HIST-04, BR-13, NFR-REL-04).
+ */
+export async function voidMealRecord(
+  client: PrismaClient,
+  ctx: AuthContext,
+  input: VoidMealInput,
+  now: Date = new Date(),
+): Promise<MealHistoryItemDto> {
+  if (!hasPermission(ctx.role, "meals:void")) {
+    throw new ForbiddenError();
+  }
+
+  const parsed = voidMealSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new ValidationError(parsed.error.issues[0]?.message ?? "Invalid void request.");
+  }
+
+  const { mealRecordId, reason } = parsed.data;
+
+  return client.$transaction(async (tx) => {
+    const existing = await findMealRecordById(tx, ctx.cafeteria.id, mealRecordId);
+    if (!existing) {
+      throw new NotFoundError();
+    }
+
+    if (existing.status === "VOIDED") {
+      throw new ConflictError("This meal record has already been voided.");
+    }
+
+    const updated = await markMealRecordVoided(tx, {
+      cafeteriaId: ctx.cafeteria.id,
+      mealRecordId,
+      voidedById: ctx.user.id,
+      voidedAt: now,
+      voidReason: reason,
+    });
+
+    if (!updated) {
+      throw new ConflictError("This meal record has already been voided.");
+    }
+
+    return toMealHistoryDto(updated);
+  });
 }

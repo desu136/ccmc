@@ -23,8 +23,8 @@
 | 10 | Payments | Done | Task 10 commit (`77e4bb7`) |
 | 11 | Eligibility engine | Done | Task 11 commit (`4a5921e`) |
 | 12 | Atomic meal recording | Done | Task 12 commit (`24a5441`) |
-| 13 | Meal-check screen | Done | Task 13 commit |
-| 14 | History and voiding | Pending | — |
+| 13 | Meal-check screen | Done | Task 13 commit (`c826fbf`) |
+| 14 | History and voiding | Done | Task 14 commit |
 | 15 | Daily reports | Pending | — |
 | 16 | Staff accounts | Pending | — |
 | 17 | Security and failure review | Pending | — |
@@ -215,3 +215,16 @@
   - All Section 12 items (`DEC-01..12`) remain Pending owner confirmation before launch (tracked in `docs/DECISIONS.md`).
   - Verify managed PostgreSQL provider supports `btree_gist` and `pg_trgm` extensions and sufficient connections for 20+ concurrent requests (Tasks 2, 3, 12, 19).
   - Avoid aggressive mobile keyboard autofocus traps on Task 13's meal-check screen; include `NFR-COMP-01..04` and `BR-12` in Task 18 traceability.
+
+### Task 14: History and voiding (`FR-HIST-01..05; BR-13, 14; NFR-REL-03, 04; UC-07; AT-10`)
+- **What was done:**
+  - Extended `src/features/meals/schema.ts` (and `schema.test.ts`) with `mealRecordIdSchema`, `voidMealSchema`, `mealHistoryDateSchema`, and `mealHistoryQuerySchema`.
+  - Added `src/features/meals/repository.ts` for cafeteria-scoped student and date meal history queries and atomic `SERVED -> VOIDED` transitions (`markMealRecordVoided` with `status: "SERVED"` guard).
+  - Extended `src/features/meals/service.ts` with `listStudentMealHistory`, `listDateMealHistory` (defaulting to today in the cafeteria's timezone), and `voidMealRecord` (retains original record, stores `voidedBy`, `voidedAt`, and `voidReason`, rejects double-voiding, and allows replacement meals through `recordMeal`).
+  - Added `src/features/meals/actions.ts` (`voidMealAction` with `meals:void` permission check and path revalidation).
+  - Added `src/features/meals/components/meal-history-list.tsx`, wired student meal history into `src/app/(app)/students/[id]/page.tsx`, created `src/app/(app)/meals/history/page.tsx` for date-based history, and linked it from `src/app/(app)/reports/daily/page.tsx`.
+  - Added PostgreSQL integration tests (`tests/integration/meal-history.test.ts`) and mobile `360×800` Playwright E2E tests (`tests/e2e/meal-history.spec.ts`).
+- **Requirement IDs covered:** `FR-HIST-01`, `FR-HIST-02`, `FR-HIST-03`, `FR-HIST-04`, `FR-HIST-05`, `BR-13`, `BR-14`, `NFR-REL-03`, `NFR-REL-04`, `UC-07`, `AT-10`.
+- **Decisions made:**
+  - Student meal history is embedded on `/students/[id]`, and date-based meal history lives at `/meals/history` (defaulting to today in `ctx.cafeteria.timezone`), both owner-only per `IMPL-01`.
+- **Open questions / risks:** None.
