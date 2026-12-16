@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isSameOriginRequest } from "@/lib/csrf";
 import { getDb } from "@/lib/db";
+import { logServerError } from "@/lib/logger";
 import { buildSessionCookieOptions, SESSION_COOKIE_NAME } from "@/lib/session";
 import { loginWithPassword } from "@/features/auth/service";
 
@@ -45,7 +46,8 @@ export async function POST(request: Request) {
       buildSessionCookieOptions(result.expiresAt),
     );
     return response;
-  } catch {
+  } catch (error) {
+    logServerError("auth.login_error", error);
     return NextResponse.json(
       { error: "Unable to sign in right now. Please try again." },
       { status: 500 },

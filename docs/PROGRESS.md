@@ -26,8 +26,8 @@
 | 13 | Meal-check screen | Done | Task 13 commit (`c826fbf`) |
 | 14 | History and voiding | Done | Task 14 commit (`b4554f0`) |
 | 15 | Daily reports | Done | Task 15 commit (`72953ad`) |
-| 16 | Staff accounts | Done | Task 16 commit |
-| 17 | Security and failure review | Pending | — |
+| 16 | Staff accounts | Done | Task 16 commit (`af1ba65`) |
+| 17 | Security and failure review | Done | Task 17 commit |
 | 18 | Acceptance and performance | Pending | — |
 | 19 | Deployment and handover | Pending | — |
 
@@ -248,4 +248,17 @@
 - **Requirement IDs covered:** `FR-AUTH-06`.
 - **Decisions made:**
   - Deactivating an account sets `users.is_active = false` and deletes all rows in `sessions` for that `userId` inside the same transaction so active sessions terminate immediately.
+- **Open questions / risks:** None.
+
+### Task 17: Security and failure review (`NFR-SEC-01..08; SRS 4.4`)
+- **What was done:**
+  - Audited all API routes (`/api/auth/login`, `/api/auth/logout`, `/api/health`, `/api/meals/record`, `/api/students/search`, `/api/students/[id]/eligibility`), all Server Actions (`students`, `contracts`, `payments`, `meals`, `staff`), and all protected App Router pages against the 10 invariants and `NFR-SEC-01..08`.
+  - Added HTTP security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `X-DNS-Prefetch-Control: off`, production `Strict-Transport-Security`) and disabled `X-Powered-By` in `next.config.ts`.
+  - Added `src/lib/logger.ts` (and `logger.test.ts`) to log unexpected server errors as structured JSON without secrets, DB URLs, stack traces, or personal data, and wired it into `toSafeErrorResponse`, `login`, and `logout`.
+  - Added safe React error boundaries (`src/app/error.tsx` and `src/app/(app)/error.tsx`) so unhandled render errors or `ForbiddenError` never expose stack traces or raw DB errors.
+  - Added Playwright security header and API guard tests (`tests/e2e/security.spec.ts`).
+- **Requirement IDs covered:** `NFR-SEC-01`, `NFR-SEC-02`, `NFR-SEC-03`, `NFR-SEC-04`, `NFR-SEC-05`, `NFR-SEC-06`, `NFR-SEC-07`, `NFR-SEC-08`, `SRS 4.4`.
+- **Audit findings:**
+  - All API routes and Server Actions already enforce server-side session + role permission + cafeteria-scoped tenant isolation and CSRF/same-origin checks on state-changing routes.
+  - Hardened missing HTTP security headers, added redacting structured error logging, and added safe UI error boundaries. No behavior-changing business-logic defects were found.
 - **Open questions / risks:** None.

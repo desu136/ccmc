@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { isSameOriginRequest } from "@/lib/csrf";
 import { getDb } from "@/lib/db";
+import { logServerError } from "@/lib/logger";
 import { buildSessionCookieOptions, SESSION_COOKIE_NAME } from "@/lib/session";
 import { logoutBySessionToken } from "@/features/auth/service";
 
@@ -21,7 +22,8 @@ export async function POST(request: Request) {
       maxAge: 0,
     });
     return response;
-  } catch {
+  } catch (error) {
+    logServerError("auth.logout_error", error);
     return NextResponse.json(
       { error: "Unable to sign out right now. Please try again." },
       { status: 500 },

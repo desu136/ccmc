@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logServerError } from "@/lib/logger";
 
 export class AppError extends Error {
   readonly statusCode: number;
@@ -50,6 +51,7 @@ export function toSafeErrorResponse(error: unknown): NextResponse {
       { status: error.statusCode },
     );
   }
+  logServerError("api.unhandled_error", error);
   return NextResponse.json(
     { error: "An unexpected error occurred.", code: "INTERNAL_ERROR" },
     { status: 500 },
