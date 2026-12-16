@@ -27,8 +27,8 @@
 | 14 | History and voiding | Done | Task 14 commit (`b4554f0`) |
 | 15 | Daily reports | Done | Task 15 commit (`72953ad`) |
 | 16 | Staff accounts | Done | Task 16 commit (`af1ba65`) |
-| 17 | Security and failure review | Done | Task 17 commit |
-| 18 | Acceptance and performance | Pending | — |
+| 17 | Security and failure review | Done | Task 17 commit (`8ccaa64`) |
+| 18 | Acceptance and performance | Done | Task 18 commit |
 | 19 | Deployment and handover | Pending | — |
 
 ---
@@ -262,3 +262,11 @@
   - All API routes and Server Actions already enforce server-side session + role permission + cafeteria-scoped tenant isolation and CSRF/same-origin checks on state-changing routes.
   - Hardened missing HTTP security headers, added redacting structured error logging, and added safe UI error boundaries. No behavior-changing business-logic defects were found.
 - **Open questions / risks:** None.
+
+### Task 18: Acceptance and performance (`AT-01..15; NFR-PER-01, 02`)
+- **What was done:**
+  - Added `tests/integration/performance.test.ts` to seed 5,000 students with active contracts, meal entitlements, and confirmed payments in PostgreSQL 17 and measure p95 latency for ID search + eligibility (`109.04 ms`) and atomic meal recording (`78.64 ms`).
+  - Created `docs/TRACEABILITY.md` mapping every acceptance test (`AT-01..15`), functional requirement (`FR-*`), non-functional requirement (`NFR-*`, including `NFR-COMP-01..04`), and business rule (`BR-01..17`, including `BR-12`) to automated tests and marking target-environment items (`AT-14`, `NFR-PER-01`, `NFR-PER-02`, `NFR-SEC-08`, `NFR-REL-05`) as pending Task 19 production deployment.
+- **Requirement IDs covered:** `AT-01..15`, `NFR-PER-01`, `NFR-PER-02`, `NFR-COMP-01..04`, `BR-12`.
+- **Open questions / risks:**
+  - Production target-environment p95, TLS/HTTPS (`NFR-SEC-08`), and backup/restore (`NFR-REL-05`) remain to be verified after Task 19 deployment.
