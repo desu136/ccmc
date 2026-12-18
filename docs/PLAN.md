@@ -151,9 +151,10 @@ Register, view, edit, deactivate with confirmation, and reactivate. Full name is
 Exact ID matches first, partial name search, paginated results, debounced input, stale responses ignored, "No student found" state.
 *Done when:* the query plan uses indexes on a dataset of several thousand students.
 
-**Task 9. Contracts** (FR-CON-01..09; BR-04, 10, 11; UC-03)
-Create, choose meals, activate, suspend, resume, cancel (with confirmation), and a detail view with payment progress.
-*Done when:* tests cover inclusive start and end dates, activation without meals, and two simultaneous activations of overlapping contracts.
+**Task 9. Contracts** (FR-CON-01..09; BR-04, 10, 11; UC-03; Design Review: grace period for DEC-01)
+Create, choose meals, activate, suspend, resume, cancel (with confirmation), and a detail view with payment progress.  
+**Grace-period support (Design Review, IMPL-15):** Add contract form UI for start_date plus "One calendar month" or "N days" selector (auto-fills end_date, editable), displays total days. Add OWNER-only grace-period input: grace_until (DATE picker), grace_reason (text, required). Display grace status as badge on contract card: "Payment pending, meals allowed until [DATE]" (reason visible to OWNER only). Add check constraint ensuring all four grace fields (grace_until, grace_reason, grace_set_by, grace_set_at) are set together or all null.  
+*Done when:* tests cover inclusive start and end dates, activation without meals, two simultaneous overlapping activations, and grace-period creation/clearing by OWNER only.
 
 **Task 10. Payments** (FR-PAY-01..09; BR-05, 06, 17; SRS 9.3)
 Record installments, confirm receipt as an explicit action, compute the confirmed total, and block zero, negative and over-balance entries. Lock the contract row so two simultaneous entries cannot overpay.
@@ -161,9 +162,10 @@ Record installments, confirm receipt as an explicit action, compute the confirme
 
 ### Phase D: Meal operations (the core)
 
-**Task 11. Eligibility engine** (FR-ELG-01..09; BR-03..09, 16; SRS 9.2)
-A pure function that returns, for each meal type, AVAILABLE, SERVED or UNAVAILABLE with a reason code. Authorize first, then apply checks 1 to 6 of SRS 9.2 in order. One service loads its inputs with as few queries as possible.
-*Done when:* a table-driven test covers every rule and date boundary.
+**Task 11. Eligibility engine** (FR-ELG-01..09; BR-03..09, 16; SRS 9.2; Design Review: grace period for DEC-01)
+A pure function that returns, for each meal type, AVAILABLE, SERVED or UNAVAILABLE with a reason code. Authorize first, then apply checks 1 to 6 of SRS 9.2 in order. One service loads its inputs with as few queries as possible.  
+**Grace-period support (Design Review, IMPL-15):** Update eligibility check 4 to pass if `confirmed_total >= total_amount` OR (`grace_until IS NOT NULL AND service_date <= grace_until`). Grace period is an input (DATE) to the pure function; purity maintained. Add test cases for grace on boundary day (allowed on grace_until, blocked the next day), grace with zero payments, and full payment making grace irrelevant.  
+*Done when:* a table-driven test covers every rule, date boundary, and grace-period scenario.
 
 **Task 12. Atomic meal recording** (FR-MEAL-01..08; NFR-REL-01, 02, 06; AT-03..09)
 In one transaction: lock the student and contract rows against concurrent status or payment changes, rerun the Task 11 engine, then insert. Turn a unique-index violation into "Already served". A repeated tap or retry must never create a second record.
