@@ -27,4 +27,36 @@ test.describe("Security headers and unauthenticated API guards (NFR-SEC-01..08)"
     });
     expect(recordRes.status()).toBe(403);
   });
+
+  test("persists session cookie over plain HTTP, survives refresh, and clears on logout", async ({
+    page,
+  }) => {
+    const email = process.env.SEED_OWNER_EMAIL ?? "owner@cafeteria.local";
+    const password = process.env.SEED_OWNER_PASSWORD ?? "ChangeMe123!";
+
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page).toHaveURL(/\/meal-check$/);
+
+    const cookies = await page.context().cookies();
+    const sessionCookie = cookies.find((c) => c.name === "cafeteria_session");
+    expect(sessionCookie).toBeDefined();
+    expect(sessionCookie?.httpOnly).toBe(true);
+    expect(sessionCookie?.secure).toBe(false);
+    expect(sessionCookie?.sameSite).toBe("Lax");
+
+    await page.reload();
+    await expect(page).toHaveURL(/\/meal-check$/);
+
+    await page.goto("/students");
+    await expect(page).toHaveURL(/\/students$/);
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+
+    await page.goto("/meal-check");
+    await expect(page).toHaveURL(/\/login$/);
+  });
 });

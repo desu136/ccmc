@@ -4,11 +4,36 @@ import { authenticateSessionToken, type AuthenticatedSession } from "@/features/
 
 export const SESSION_COOKIE_NAME = "cafeteria_session";
 
-/** Cookie attributes enforced for server-side session cookies (NFR-SEC-03). */
-export function buildSessionCookieOptions(expiresAt: Date) {
+/**
+ * Determines whether the incoming request arrived over HTTPS (directly or via
+ * a TLS-terminating reverse proxy such as Vercel/Nginx).
+ */
+export function isHttpsRequest(request?: Request): boolean {
+  if (!request) {
+    return process.env.NODE_ENV === "production";
+  }
+
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  if (forwardedProto) {
+    return forwardedProto.toLowerCase() === "https";
+  }
+
+  try {
+    return new URL(request.url).protocol === "https:";
+  } catch {
+    return process.env.NODE_ENV === "production";
+  }
+}
+
+/**
+ * Cookie attributes enforced for server-side session cookies (NFR-SEC-03).
+ * Sets `Secure` whenever the request arrives over HTTPS, while allowing
+ * plain-HTTP local/LAN testing when running `next dev` or `next start` locally.
+ */
+export function buildSessionCookieOptions(expiresAt: Date, request?: Request) {
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(request),
     sameSite: "lax" as const,
     path: "/",
     expires: expiresAt,

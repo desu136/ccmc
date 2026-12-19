@@ -1,8 +1,8 @@
 # Progress Log (`docs/PROGRESS.md`)
 
 **Current phase:** Phase D — Meal operations (the core)  
-**Current task:** Task 13 complete; ready for Task 14 on `"next"`  
-**Last updated:** 2026-12-16
+**Current task:** Task 13 complete; design review pending approval; ready for Task 14 on `"next"`  
+**Last updated:** 2026-12-18 (design review: `docs/DESIGN_REVIEW_MEAL_CONTRACT_LOGIC.md`)
 
 ---
 

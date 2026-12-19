@@ -18,7 +18,7 @@ export async function POST(request: Request) {
 
     const response = NextResponse.json({ ok: true, redirectTo: "/login" }, { status: 200 });
     response.cookies.set(SESSION_COOKIE_NAME, "", {
-      ...buildSessionCookieOptions(new Date(0)),
+      ...buildSessionCookieOptions(new Date(0), request),
       maxAge: 0,
     });
     return response;

@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     response.cookies.set(
       SESSION_COOKIE_NAME,
       result.token,
-      buildSessionCookieOptions(result.expiresAt),
+      buildSessionCookieOptions(result.expiresAt, request),
     );
     return response;
   } catch (error) {
