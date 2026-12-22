@@ -1,0 +1,42 @@
+{
+  "name": "@cafeteria/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/server.js",
+    "dev": "node --watch dist/server.js",
+    "test:unit": "vitest run src",
+    "test:integration": "node prisma/migrate-test.mjs && vitest run tests/integration",
+    "db:generate": "prisma generate",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:test:migrate": "node prisma/migrate-test.mjs",
+    "db:seed": "prisma db seed",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
+  },
+  "dependencies": {
+    "@cafeteria/contracts": "0.1.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "cookie-parser": "^1.4.7",
+    "decimal.js": "10.6.0",
+    "dotenv": "18.0.10",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "pg": "8.23.1",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.9",
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.0.0",
+    "@types/pg": "8.23.1",
+    "@types/supertest": "^6.0.3",
+    "prisma": "7.10.1",
+    "supertest": "^7.1.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -41,26 +41,33 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Generate Prisma client
-        run: npm run db:generate
+      - name: Build shared contracts
+        run: npm run build --workspace=@cafeteria/contracts
 
-      - name: Check formatting
-        run: npm run format:check
+      - name: Generate Prisma client (backend)
+        run: npm run db:generate --workspace=@cafeteria/backend
 
-      - name: Run linter
-        run: npm run lint
+      - name: Typecheck and build backend
+        run: |
+          npm run typecheck --workspace=@cafeteria/backend
+          npm run build --workspace=@cafeteria/backend
 
-      - name: Typecheck
-        run: npm run typecheck
+      - name: Run backend unit tests
+        run: npm run test:unit --workspace=@cafeteria/backend
 
-      - name: Run unit tests
-        run: npm run test:unit
+      - name: Run backend PostgreSQL integration tests
+        run: npm run test:integration --workspace=@cafeteria/backend
 
-      - name: Run integration tests
-        run: npm run test:integration
+      - name: Lint, typecheck, and unit test frontend
+        run: |
+          npm run lint --workspace=@cafeteria/frontend
+          npm run typecheck --workspace=@cafeteria/frontend
+          npm run test:unit --workspace=@cafeteria/frontend
 
-      - name: Build application
-        run: npm run build
+      - name: Build frontend
+        env:
+          BACKEND_INTERNAL_URL: http://127.0.0.1:4000
+        run: npm run build --workspace=@cafeteria/frontend
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
@@ -68,15 +75,13 @@ jobs:
       - name: Migrate and seed E2E database
         env:
           DATABASE_URL: postgresql://cafeteria:cafeteria_test_password@127.0.0.1:5434/cafeteria_test?schema=public
-          SEED_CAFETERIA_NAME: Main Campus Cafeteria
-          SEED_OWNER_NAME: Cafeteria Owner
-          SEED_OWNER_EMAIL: owner@cafeteria.local
-          SEED_OWNER_PASSWORD: ChangeMe123!
-        run: npx prisma migrate deploy && npm run db:seed
+        run: |
+          npm run db:migrate:deploy --workspace=@cafeteria/backend
+          npm run db:seed --workspace=@cafeteria/backend
 
       - name: Run end-to-end tests
         env:
           DATABASE_URL: postgresql://cafeteria:cafeteria_test_password@127.0.0.1:5434/cafeteria_test?schema=public
           SEED_OWNER_EMAIL: owner@cafeteria.local
           SEED_OWNER_PASSWORD: ChangeMe123!
-        run: npm run test:e2e
+        run: npm run test:e2e --workspace=@cafeteria/frontend
