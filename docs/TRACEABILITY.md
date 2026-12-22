@@ -36,8 +36,8 @@ Measured locally against PostgreSQL 17 (`cafeteria_test`, Docker container on `1
 | AT-09 | Different meal types allowed on same day | Passed | `tests/integration/meal-recording.test.ts`, `tests/e2e/meal-check.spec.ts` |
 | AT-10 | Void incorrect meal with reason + exclude from totals | Passed | `tests/integration/meal-history.test.ts`, `tests/integration/daily-reports.test.ts`, `tests/e2e/meal-history.spec.ts` |
 | AT-11 | Daily report counts by meal type excluding voided | Passed | `tests/integration/daily-reports.test.ts`, `tests/e2e/daily-reports.spec.ts` |
-| AT-12 | Tenant isolation across cafeterias | Passed | `tests/integration/authorization.test.ts`, `students.test.ts`, `contracts.test.ts`, `payments.test.ts`, `eligibility.test.ts`, `meal-recording.test.ts`, `meal-history.test.ts`, `daily-reports.test.ts`, `staff.test.ts` |
-| AT-13 | Mobile operation (360px viewport, no overflow) | Passed | `tests/e2e/ui-shell.spec.ts`, `meal-check.spec.ts`, `meal-history.spec.ts`, `daily-reports.spec.ts`, `staff.spec.ts` |
+| AT-12 | Tenant isolation across cafeterias | Passed | `tests/integration/authorization.test.ts`, `students.test.ts`, `contracts.test.ts`, `payments.test.ts`, `eligibility.test.ts`, `meal-recording.test.ts`, `meal-history.test.ts`, `daily-reports.test.ts` |
+| AT-13 | Mobile operation (360px viewport, no overflow) | Passed | `tests/e2e/ui-shell.spec.ts`, `meal-check.spec.ts`, `meal-history.spec.ts`, `daily-reports.spec.ts` |
 | AT-14 | p95 < 1 s in target environment | Not verified | Local PG 17 passed (`109.04 ms` / `78.64 ms` in `tests/integration/performance.test.ts`); target-env run pending Task 19 |
 | AT-15 | Network/DB failure does not commit or claim meal | Passed | `tests/integration/meal-recording.test.ts`, `tests/e2e/meal-check.spec.ts` |
 
@@ -47,8 +47,8 @@ Measured locally against PostgreSQL 17 (`cafeteria_test`, Docker container on `1
 
 | Requirement IDs | Area | Status | Evidence |
 |---|---|---|---|
-| `FR-AUTH-01`..`FR-AUTH-05` | Login, logout, session validation, role enforcement, generic errors | Passed | `tests/integration/auth.test.ts`, `tests/integration/authorization.test.ts`, `tests/e2e/ui-shell.spec.ts` |
-| `FR-AUTH-06` | Owner creates, deactivates (ends sessions), reactivates staff | Passed | `tests/integration/staff.test.ts`, `tests/e2e/staff.spec.ts` |
+| `FR-AUTH-01`..`FR-AUTH-05` | Login, logout, session validation, permissions, generic errors | Passed | `tests/integration/auth.test.ts`, `tests/integration/authorization.test.ts`, `tests/e2e/ui-shell.spec.ts` |
+| `FR-AUTH-06` | Owner creates, deactivates (ends sessions), reactivates staff | Removed | Removed by owner request (`20261221222000_remove_staff_role`); app is owner-only (`IMPL-01`). |
 | `FR-STU-01`..`FR-STU-05` | Register, unique ID, edit, deactivate/reactivate, preserve history | Passed | `tests/integration/students.test.ts`, `src/features/students/format.test.ts`, `src/features/students/schema.test.ts` |
 | `FR-CON-01`..`FR-CON-07` | Draft/edit/activate/suspend/resume/cancel contracts, no overlap | Passed | `tests/integration/contracts.test.ts`, `tests/integration/schema-constraints.test.ts`, `src/features/contracts/rules.test.ts` |
 | `FR-PAY-01`..`FR-PAY-09` | Pending/confirmed/failed/refunded payments, exact Decimal balances, lock | Passed | `tests/integration/payments.test.ts`, `src/features/payments/calculation.test.ts`, `src/lib/money.test.ts` |

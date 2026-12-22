@@ -85,7 +85,7 @@ export function StudentStatusActions({
       <ConfirmDialog
         open={confirmOpen}
         title="Deactivate student?"
-        description={`Deactivating ${studentName} (${studentNumber}) blocks future meals until reactivated. Historical contracts, payments, and meal records are kept.`}
+        description={`Deactivating ${studentName} (${studentNumber}) blocks balance credits and deductions until reactivated. Current balance and transaction history are kept.`}
         confirmLabel={isPending ? "Deactivating..." : "Deactivate"}
         cancelLabel="Cancel"
         isDestructive

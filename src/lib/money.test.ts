@@ -50,8 +50,8 @@ describe("money helpers (exact decimal.js boundary, no float numbers)", () => {
   });
 
   it("formats currency strings using cafeteria currency code without float conversion", () => {
-    expect(formatMoney("1234567.50", "etb")).toBe("1,234,567.50 ETB");
-    expect(formatMoney("-45.00", "ETB")).toBe("-45.00 ETB");
+    expect(formatMoney("1234567.50", "etb")).toBe("ETB 1,234,567.50");
+    expect(formatMoney("-45.00", "ETB")).toBe("-ETB 45.00");
     expect(() => formatMoney("10.00", "INVALID")).toThrow();
   });
 });

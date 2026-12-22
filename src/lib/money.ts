@@ -85,8 +85,8 @@ export function toMoneyString(value: MoneyInput): string {
 }
 
 /**
- * Formats a money value with thousands separators and the cafeteria's
- * configured currency code using pure string formatting (no float conversion).
+ * Formats a money value with currency code prefix and thousands separators
+ * using pure string formatting (e.g. `ETB 1,250.00`, no float conversion).
  */
 export function formatMoney(value: MoneyInput, currencyCode: string): string {
   const normalizedCode = currencyCode.trim().toUpperCase();
@@ -100,5 +100,5 @@ export function formatMoney(value: MoneyInput, currencyCode: string): string {
   const [integerPart = "0", fractionPart = "00"] = unsigned.split(".");
   const groupedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-  return `${isNegative ? "-" : ""}${groupedInteger}.${fractionPart} ${normalizedCode}`;
+  return `${isNegative ? "-" : ""}${normalizedCode} ${groupedInteger}.${fractionPart}`;
 }

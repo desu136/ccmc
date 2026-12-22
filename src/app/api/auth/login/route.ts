@@ -39,7 +39,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: result.message }, { status: result.status });
     }
 
-    const response = NextResponse.json({ ok: true, redirectTo: "/meal-check" }, { status: 200 });
+    const response = NextResponse.json({ ok: true, redirectTo: "/dashboard" }, { status: 200 });
     response.cookies.set(
       SESSION_COOKIE_NAME,
       result.token,

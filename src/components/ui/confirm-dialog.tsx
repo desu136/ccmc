@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { AlertTriangleIcon } from "@/components/ui/icons";
 import { UI_STRINGS } from "@/lib/strings";
 
 export interface ConfirmDialogProps {
@@ -56,7 +57,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/60 p-4 backdrop-blur-[2px] sm:items-center"
       role="presentation"
     >
       <div
@@ -64,16 +65,28 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
+        className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
       >
-        <h2 id={titleId} className="text-lg font-semibold text-slate-900">
-          {title}
-        </h2>
-        <p id={descriptionId} className="mt-2 text-base text-slate-700">
-          {description}
-        </p>
+        <div className="flex items-start gap-3">
+          <div
+            className={[
+              "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+              isDestructive ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-800",
+            ].join(" ")}
+          >
+            <AlertTriangleIcon className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <h2 id={titleId} className="text-lg font-semibold text-stone-900">
+              {title}
+            </h2>
+            <p id={descriptionId} className="mt-1.5 text-sm leading-relaxed text-stone-600">
+              {description}
+            </p>
+          </div>
+        </div>
 
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row-reverse">
+        <div className="mt-5 flex flex-col gap-2.5 sm:flex-row-reverse">
           <Button
             variant={isDestructive ? "danger" : "primary"}
             onClick={onConfirm}

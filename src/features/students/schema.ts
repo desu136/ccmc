@@ -23,7 +23,23 @@ export const updateStudentSchema = z.object({
   phone: optionalPhoneSchema,
 });
 
+export const studentStatusUpdateSchema = z.object({
+  status: z.enum(["ACTIVE", "INACTIVE"]),
+});
+
 export const studentIdSchema = z.string().uuid("Invalid student ID.");
+
+export const listStudentsQuerySchema = z.object({
+  q: z
+    .string()
+    .trim()
+    .max(160, "Search query must be 160 characters or fewer.")
+    .optional()
+    .default(""),
+  status: z.enum(["ALL", "ACTIVE", "INACTIVE"]).optional().default("ALL"),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
 
 export const searchStudentsSchema = z.object({
   q: z
@@ -31,10 +47,12 @@ export const searchStudentsSchema = z.object({
     .trim()
     .min(1, "Enter a student ID or name to search.")
     .max(160, "Search query must be 160 characters or fewer."),
+  status: z.enum(["ALL", "ACTIVE", "INACTIVE"]).optional().default("ALL"),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(25).default(10),
 });
 
 export type CreateStudentInput = z.infer<typeof createStudentSchema>;
 export type UpdateStudentInput = z.infer<typeof updateStudentSchema>;
+export type ListStudentsQueryInput = z.infer<typeof listStudentsQuerySchema>;
 export type SearchStudentsInput = z.infer<typeof searchStudentsSchema>;

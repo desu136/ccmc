@@ -10,7 +10,7 @@ test("home page and health endpoint respond cleanly on mobile viewport", async (
 
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cafeteria Meal Management");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cafeteria Balance");
   expect(notFoundUrls).toEqual([]);
 
   const faviconResponse = await page.request.get("/favicon.ico");

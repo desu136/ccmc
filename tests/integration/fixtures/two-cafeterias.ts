@@ -1,5 +1,4 @@
 import type { PrismaClient } from "@/generated/prisma/client";
-import { INITIAL_MEAL_TYPES } from "../../../prisma/seed-lib";
 import { loginWithPassword } from "@/features/auth/service";
 import { hashPassword } from "@/lib/password";
 
@@ -7,25 +6,12 @@ export const FIXTURE_PASSWORD = "FixturePassword123!";
 
 /**
  * Truncates all tables and seeds two isolated cafeterias (Cafeteria A and Cafeteria B),
- * with an OWNER and STAFF in Cafeteria A, an OWNER in Cafeteria B, and one student + contract
- * in each cafeteria for tenant-isolation and RBAC tests.
+ * each with an OWNER and one student for tenant-isolation and balance tests.
  */
 export async function seedTwoCafeteriasFixture(client: PrismaClient) {
   await client.$executeRawUnsafe(
-    `TRUNCATE TABLE meal_records, payments, contract_meals, contracts, students, sessions, cafeteria_memberships, users, cafeterias, meal_types RESTART IDENTITY CASCADE`,
+    `TRUNCATE TABLE balance_transactions, students, sessions, cafeteria_memberships, users, cafeterias RESTART IDENTITY CASCADE`,
   );
-
-  for (const mealType of INITIAL_MEAL_TYPES) {
-    await client.mealType.create({
-      data: {
-        id: mealType.id,
-        code: mealType.code,
-        name: mealType.name,
-        isActive: true,
-        sortOrder: mealType.sortOrder,
-      },
-    });
-  }
 
   const passwordHash = await hashPassword(FIXTURE_PASSWORD);
 
@@ -44,14 +30,6 @@ export async function seedTwoCafeteriasFixture(client: PrismaClient) {
       isActive: true,
     },
   });
-  const staffA = await client.user.create({
-    data: {
-      fullName: "Alpha Staff",
-      email: "staff-a@cafeteria.test",
-      passwordHash,
-      isActive: true,
-    },
-  });
   const ownerB = await client.user.create({
     data: {
       fullName: "Beta Owner",
@@ -64,7 +42,6 @@ export async function seedTwoCafeteriasFixture(client: PrismaClient) {
   await client.cafeteriaMembership.createMany({
     data: [
       { cafeteriaId: cafeteriaA.id, userId: ownerA.id, role: "OWNER" },
-      { cafeteriaId: cafeteriaA.id, userId: staffA.id, role: "STAFF" },
       { cafeteriaId: cafeteriaB.id, userId: ownerB.id, role: "OWNER" },
     ],
   });
@@ -76,38 +53,12 @@ export async function seedTwoCafeteriasFixture(client: PrismaClient) {
     data: { cafeteriaId: cafeteriaB.id, fullName: "Beta Student", status: "ACTIVE" },
   });
 
-  const contractA = await client.contract.create({
-    data: {
-      cafeteriaId: cafeteriaA.id,
-      studentId: studentA.id,
-      startDate: new Date("2026-12-01T00:00:00.000Z"),
-      endDate: new Date("2026-12-31T00:00:00.000Z"),
-      totalAmount: "1500.00",
-      status: "ACTIVE",
-      createdById: ownerA.id,
-      meals: { create: [{ mealTypeId: 2 }] },
-    },
-  });
-  const contractB = await client.contract.create({
-    data: {
-      cafeteriaId: cafeteriaB.id,
-      studentId: studentB.id,
-      startDate: new Date("2026-12-01T00:00:00.000Z"),
-      endDate: new Date("2026-12-31T00:00:00.000Z"),
-      totalAmount: "1500.00",
-      status: "ACTIVE",
-      createdById: ownerB.id,
-      meals: { create: [{ mealTypeId: 2 }] },
-    },
-  });
-
-  const [ownerALogin, staffALogin, ownerBLogin] = await Promise.all([
+  const [ownerALogin, ownerBLogin] = await Promise.all([
     loginWithPassword(client, { email: ownerA.email, password: FIXTURE_PASSWORD }),
-    loginWithPassword(client, { email: staffA.email, password: FIXTURE_PASSWORD }),
     loginWithPassword(client, { email: ownerB.email, password: FIXTURE_PASSWORD }),
   ]);
 
-  if (!ownerALogin.ok || !staffALogin.ok || !ownerBLogin.ok) {
+  if (!ownerALogin.ok || !ownerBLogin.ok) {
     throw new Error("Failed to log in fixture users");
   }
 
@@ -115,11 +66,8 @@ export async function seedTwoCafeteriasFixture(client: PrismaClient) {
     cafeteriaA,
     cafeteriaB,
     ownerA: { user: ownerA, token: ownerALogin.token },
-    staffA: { user: staffA, token: staffALogin.token },
     ownerB: { user: ownerB, token: ownerBLogin.token },
     studentA,
     studentB,
-    contractA,
-    contractB,
   };
 }

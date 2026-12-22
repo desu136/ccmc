@@ -2,23 +2,31 @@ import type { Prisma, PrismaClient, StudentStatus } from "@/generated/prisma/cli
 import type { AuthContext } from "@/lib/auth-guard";
 import { assertTenantRecord, scopeWhereByCafeteria } from "@/lib/tenant";
 
-const STUDENT_LIST_SELECT = {
+export const STUDENT_LIST_SELECT = {
   id: true,
   studentNumber: true,
   fullName: true,
   phone: true,
+  balance: true,
   status: true,
   createdAt: true,
   updatedAt: true,
 } as const;
 
-/** Lists students in the authenticated cafeteria, paginated newest-first. */
+/** Lists students in the authenticated cafeteria with optional status filter, newest-first. */
 export async function listStudentsInCafeteria(
   client: PrismaClient,
   ctx: AuthContext,
-  options: { limit: number; offset: number },
+  options: {
+    status?: StudentStatus;
+    limit: number;
+    offset: number;
+  },
 ) {
-  const where = scopeWhereByCafeteria(ctx, {});
+  const where = scopeWhereByCafeteria(ctx, {
+    ...(options.status ? { status: options.status } : {}),
+  });
+
   const [items, total] = await Promise.all([
     client.student.findMany({
       where,
@@ -33,7 +41,7 @@ export async function listStudentsInCafeteria(
   return { items, total };
 }
 
-/** Finds a student by ID within the authenticated cafeteria, including history counts. */
+/** Finds a student by ID within the authenticated cafeteria, including transaction count. */
 export async function findStudentDetailInCafeteria(
   client: PrismaClient,
   ctx: AuthContext,
@@ -45,8 +53,7 @@ export async function findStudentDetailInCafeteria(
       ...STUDENT_LIST_SELECT,
       _count: {
         select: {
-          contracts: true,
-          mealRecords: true,
+          balanceTransactions: true,
         },
       },
     },
@@ -55,7 +62,7 @@ export async function findStudentDetailInCafeteria(
   return assertTenantRecord(record);
 }
 
-/** Creates a new student in the authenticated cafeteria using DB-generated student_number. */
+/** Creates a new student in the authenticated cafeteria with zero starting balance. */
 export async function createStudentInCafeteria(
   client: PrismaClient,
   ctx: AuthContext,
@@ -114,9 +121,9 @@ export async function setStudentStatusInCafeteria(
 }
 
 /**
- * Searches students within the authenticated cafeteria using indexed lookups:
+ * Searches students within the authenticated cafeteria:
  * exact `(cafeteria_id, student_number)` first when `parsedStudentNumber` is non-null,
- * followed by paginated partial name matches (`ILIKE` backed by `pg_trgm` GIN index).
+ * followed by paginated partial name matches (`ILIKE`).
  */
 export async function searchStudentsInCafeteria(
   client: PrismaClient,
@@ -124,19 +131,26 @@ export async function searchStudentsInCafeteria(
   options: {
     query: string;
     parsedStudentNumber: bigint | null;
+    status?: StudentStatus;
     limit: number;
     offset: number;
   },
 ) {
+  const statusFilter = options.status ? { status: options.status } : {};
+
   const exactMatch =
     options.parsedStudentNumber !== null
       ? await client.student.findFirst({
-          where: scopeWhereByCafeteria(ctx, { studentNumber: options.parsedStudentNumber }),
+          where: scopeWhereByCafeteria(ctx, {
+            studentNumber: options.parsedStudentNumber,
+            ...statusFilter,
+          }),
           select: STUDENT_LIST_SELECT,
         })
       : null;
 
   const nameWhere: Prisma.StudentWhereInput = scopeWhereByCafeteria(ctx, {
+    ...statusFilter,
     fullName: {
       contains: options.query,
       mode: "insensitive" as const,

@@ -40,9 +40,13 @@ const globalForPrisma = globalThis as unknown as {
  * that do not touch the database.
  */
 export function getDb(): PrismaClient {
-  if (!globalForPrisma.__cafeteriaDbHandle) {
+  const existing = globalForPrisma.__cafeteriaDbHandle;
+  if (!existing || !("balanceTransaction" in existing.client)) {
+    if (existing) {
+      void existing.disconnect();
+    }
     const { DATABASE_URL } = getServerEnv();
     globalForPrisma.__cafeteriaDbHandle = createDatabaseHandle(DATABASE_URL);
   }
-  return globalForPrisma.__cafeteriaDbHandle.client;
+  return globalForPrisma.__cafeteriaDbHandle!.client;
 }

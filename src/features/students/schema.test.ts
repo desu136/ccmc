@@ -20,6 +20,7 @@ describe("Student Zod schemas", () => {
   it("validates search query and pagination bounds", () => {
     expect(searchStudentsSchema.parse({ q: "  Abebe  " })).toEqual({
       q: "Abebe",
+      status: "ALL",
       page: 1,
       pageSize: 10,
     });

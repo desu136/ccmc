@@ -1,31 +1,25 @@
 import type { MembershipRole } from "@/generated/prisma/client";
 
 export const PERMISSIONS = [
+  "dashboard:read",
   "students:search",
-  "eligibility:read",
-  "meals:record",
   "students:read",
   "students:write",
-  "contracts:read",
-  "contracts:write",
-  "payments:read",
-  "payments:write",
-  "payments:refund",
-  "meals:history",
-  "meals:void",
-  "reports:daily",
-  "staff:manage",
+  "balance:read",
+  "balance:credit",
+  "balance:debit",
+  "transactions:read",
+  "account:manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
 
 /**
- * Single source of truth for role-based permissions (IMPL-01).
- * OWNER has all permissions; STAFF is restricted to search, eligibility, and meal recording.
+ * Single source of truth for role-based permissions.
+ * All cafeteria balance and student operations belong exclusively to the OWNER.
  */
 const ROLE_PERMISSIONS: Record<MembershipRole, ReadonlySet<Permission>> = {
   OWNER: new Set<Permission>(PERMISSIONS),
-  STAFF: new Set<Permission>(["students:search", "eligibility:read", "meals:record"]),
 };
 
 /** Checks whether a cafeteria membership role grants the requested permission. */

@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { LogOutIcon } from "@/components/ui/icons";
 import { UI_STRINGS } from "@/lib/strings";
 
-export function LogoutButton() {
+export function LogoutButton({ fullWidth = false }: { fullWidth?: boolean }) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -23,11 +24,14 @@ export function LogoutButton() {
   return (
     <Button
       variant="secondary"
+      size="sm"
+      fullWidth={fullWidth}
       onClick={handleLogout}
       disabled={isSubmitting}
-      className="min-h-11 shrink-0 px-3 py-2 text-sm"
+      className="shrink-0"
     >
-      {isSubmitting ? UI_STRINGS.auth.signingOutButton : UI_STRINGS.auth.signOutButton}
+      <LogOutIcon className="h-3.5 w-3.5" />
+      <span>{isSubmitting ? UI_STRINGS.auth.signingOutButton : UI_STRINGS.auth.signOutButton}</span>
     </Button>
   );
 }

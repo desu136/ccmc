@@ -45,7 +45,7 @@ export function LoginForm() {
         return;
       }
 
-      router.push(payload?.redirectTo ?? "/meal-check");
+      router.push(payload?.redirectTo ?? "/dashboard");
       router.refresh();
     } catch {
       setErrorTone("network-error");

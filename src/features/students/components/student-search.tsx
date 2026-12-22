@@ -5,14 +5,18 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingState, NetworkErrorState } from "@/components/ui/feedback-states";
 import { FormField } from "@/components/ui/form-field";
+import { ChevronRightIcon } from "@/components/ui/icons";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { StudentStatus } from "@/generated/prisma/client";
+import { formatMoney } from "@/lib/money";
 
 export interface StudentSearchResultItem {
   id: string;
   studentNumber: string;
   fullName: string;
   phone: string | null;
+  balance: string;
+  currencyCode: string;
   status: StudentStatus;
 }
 
@@ -27,15 +31,26 @@ interface SearchResponsePayload {
 export interface StudentSearchProps {
   mode: "select" | "navigate";
   onSelectStudent?: (student: StudentSearchResultItem) => void;
+  statusFilter?: "ALL" | "ACTIVE" | "INACTIVE";
+  label?: string;
   autoFocus?: boolean;
   resetSignal?: number;
 }
 
 const DEBOUNCE_MS = 250;
 
+function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return (parts[0]?.slice(0, 2) ?? "?").toUpperCase();
+  return `${parts[0]?.[0] ?? ""}${parts[parts.length - 1]?.[0] ?? ""}`.toUpperCase();
+}
+
 export function StudentSearch({
   mode,
   onSelectStudent,
+  statusFilter = "ALL",
+  label = "Find student by ID or name",
   autoFocus = false,
   resetSignal = 0,
 }: StudentSearchProps) {
@@ -71,7 +86,6 @@ export function StudentSearch({
   useEffect(() => {
     if (resetSignal !== prevResetSignalRef.current) {
       prevResetSignalRef.current = resetSignal;
-      // Defer reset to avoid synchronous setState-in-effect lint rule while focusing input
       const id = setTimeout(() => {
         resetSearchState();
         inputRef.current?.focus();
@@ -112,7 +126,12 @@ export function StudentSearch({
       setError(null);
 
       try {
-        const params = new URLSearchParams({ q: trimmed, page: "1", pageSize: "10" });
+        const params = new URLSearchParams({
+          q: trimmed,
+          status: statusFilter,
+          page: "1",
+          pageSize: "10",
+        });
         const response = await fetch(`/api/students/search?${params.toString()}`, {
           signal: controller.signal,
         });
@@ -148,7 +167,7 @@ export function StudentSearch({
     return () => {
       clearTimeout(timeoutId);
     };
-  }, [query, retryTick]);
+  }, [query, retryTick, statusFilter]);
 
   async function handleLoadMore() {
     const trimmed = query.trim();
@@ -162,6 +181,7 @@ export function StudentSearch({
     try {
       const params = new URLSearchParams({
         q: trimmed,
+        status: statusFilter,
         page: String(nextPage),
         pageSize: "10",
       });
@@ -191,14 +211,15 @@ export function StudentSearch({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       <FormField
         ref={inputRef}
         id="student-search"
         name="student-search"
         type="search"
-        label="Find student by ID or name"
+        label={label}
         placeholder="e.g. CAF-000125, 125, or Abebe"
+        hint="Accepts full ID (CAF-000125), numeric ID (125), or partial name."
         value={query}
         onChange={(event) => handleQueryChange(event.target.value)}
         autoFocus={autoFocus}
@@ -219,50 +240,64 @@ export function StudentSearch({
       ) : null}
 
       {!isLoading && results.length > 0 ? (
-        <div className="space-y-3">
-          <p className="text-sm font-medium text-slate-600">
+        <div className="space-y-2.5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
             Showing {results.length} of {total} matching student{total === 1 ? "" : "s"}
           </p>
 
-          <ul className="space-y-2.5">
-            {results.map((student) => (
-              <li key={student.id}>
-                {mode === "navigate" ? (
-                  <Link
-                    href={`/students/${student.id}`}
-                    className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-                  >
+          <ul className="space-y-2">
+            {results.map((student) => {
+              const cardContent = (
+                <>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-xs font-bold text-emerald-900"
+                    >
+                      {getInitials(student.fullName)}
+                    </span>
                     <div className="min-w-0">
-                      <p className="truncate text-base font-semibold text-slate-900">
+                      <p className="truncate text-sm font-semibold text-stone-900 sm:text-base">
                         {student.fullName}
                       </p>
-                      <p className="text-sm font-medium text-slate-600">
-                        {student.studentNumber}
-                        {student.phone ? ` · ${student.phone}` : ""}
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs font-medium text-stone-600">
+                        <span className="font-mono font-semibold text-stone-700 tabular-nums">
+                          {student.studentNumber}
+                        </span>
+                        <span className="font-semibold text-emerald-900 tabular-nums">
+                          {formatMoney(student.balance, student.currencyCode)}
+                        </span>
                       </p>
                     </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
                     <StatusBadge status={student.status} />
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onSelectStudent?.(student)}
-                    className="flex min-h-16 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-slate-400 active:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-base font-semibold text-slate-900">
-                        {student.fullName}
-                      </p>
-                      <p className="text-sm font-medium text-slate-600">
-                        {student.studentNumber}
-                        {student.phone ? ` · ${student.phone}` : ""}
-                      </p>
-                    </div>
-                    <StatusBadge status={student.status} />
-                  </button>
-                )}
-              </li>
-            ))}
+                    <ChevronRightIcon className="h-4 w-4 text-stone-400" />
+                  </div>
+                </>
+              );
+
+              return (
+                <li key={student.id}>
+                  {mode === "navigate" ? (
+                    <Link
+                      href={`/students/${student.id}`}
+                      className="flex min-h-16 items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white p-3.5 shadow-2xs transition hover:border-emerald-700/50 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+                    >
+                      {cardContent}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onSelectStudent?.(student)}
+                      className="flex min-h-16 w-full cursor-pointer items-center justify-between gap-2 rounded-2xl border border-stone-200 bg-white p-3.5 text-left shadow-2xs transition hover:border-emerald-700/50 hover:shadow-sm active:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+                    >
+                      {cardContent}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
 
           {hasMore ? (

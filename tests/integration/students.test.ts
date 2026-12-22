@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { seedTwoCafeteriasFixture } from "./fixtures/two-cafeterias";
+import { addStudentBalance } from "@/features/balance/service";
 import {
   deactivateStudent,
   editStudent,
@@ -12,7 +13,7 @@ import {
 import { requireAuth } from "@/lib/auth-guard";
 import { createDatabaseHandle, type DatabaseHandle } from "@/lib/db";
 import { getTestDatabaseUrl } from "@/lib/env";
-import { ForbiddenError, NotFoundError } from "@/lib/errors";
+import { NotFoundError } from "@/lib/errors";
 
 describe("Student management service (PostgreSQL integration)", () => {
   let handle: DatabaseHandle;
@@ -30,7 +31,7 @@ describe("Student management service (PostgreSQL integration)", () => {
     await handle.disconnect();
   });
 
-  it("registers students with unique CAF-formatted numbers even under concurrent requests (AT-01)", async () => {
+  it("registers students with unique CAF-formatted numbers and zero ETB balance concurrently", async () => {
     const ownerCtx = await requireAuth(handle.client, fixture.ownerA.token);
 
     const created = await Promise.all([
@@ -45,23 +46,19 @@ describe("Student management service (PostgreSQL integration)", () => {
     for (const student of created) {
       expect(student.studentNumber).toMatch(/^CAF-\d{6,}$/);
       expect(student.status).toBe("ACTIVE");
+      expect(student.balance).toBe("0.00");
+      expect(student.currencyCode).toBe("ETB");
     }
     expect(created[2]?.phone).toBeNull();
   });
 
-  it("updates student name and phone, and preserves history across deactivation and reactivation", async () => {
+  it("updates student info, filters by status, and preserves balance & history across deactivation", async () => {
     const ownerCtx = await requireAuth(handle.client, fixture.ownerA.token);
 
-    // Attach a meal record to studentA's contractA to verify history survival
-    await handle.client.mealRecord.create({
-      data: {
-        cafeteriaId: fixture.cafeteriaA.id,
-        studentId: fixture.studentA.id,
-        contractId: fixture.contractA.id,
-        mealTypeId: 2,
-        serviceDate: new Date("2026-12-15T00:00:00.000Z"),
-        servedById: fixture.ownerA.user.id,
-      },
+    await addStudentBalance(handle.client, ownerCtx, {
+      studentId: fixture.studentA.id,
+      amount: "350.00",
+      description: "Initial deposit",
     });
 
     const edited = await editStudent(handle.client, ownerCtx, fixture.studentA.id, {
@@ -70,39 +67,27 @@ describe("Student management service (PostgreSQL integration)", () => {
     });
     expect(edited.fullName).toBe("Alpha Student Updated");
     expect(edited.phone).toBe("+251911223344");
+    expect(edited.balance).toBe("350.00");
 
     const deactivated = await deactivateStudent(handle.client, ownerCtx, fixture.studentA.id);
     expect(deactivated.status).toBe("INACTIVE");
-    expect(deactivated.contractCount).toBe(1);
-    expect(deactivated.mealRecordCount).toBe(1);
+    expect(deactivated.balance).toBe("350.00");
+    expect(deactivated.transactionCount).toBe(1);
+
+    const inactiveOnly = await listStudents(handle.client, ownerCtx, { status: "INACTIVE" });
+    expect(inactiveOnly.items.map((s) => s.id)).toEqual([fixture.studentA.id]);
+
+    const activeOnly = await listStudents(handle.client, ownerCtx, { status: "ACTIVE" });
+    expect(activeOnly.items).toHaveLength(0);
 
     const reactivated = await reactivateStudent(handle.client, ownerCtx, fixture.studentA.id);
     expect(reactivated.status).toBe("ACTIVE");
-    expect(reactivated.contractCount).toBe(1);
-    expect(reactivated.mealRecordCount).toBe(1);
-    // Student number never changes or gets reused
+    expect(reactivated.balance).toBe("350.00");
+    expect(reactivated.transactionCount).toBe(1);
     expect(reactivated.studentNumber).toBe(deactivated.studentNumber);
   });
 
-  it("forbids STAFF from registering, reading list, editing, or changing student status (IMPL-01)", async () => {
-    const staffCtx = await requireAuth(handle.client, fixture.staffA.token);
-
-    await expect(listStudents(handle.client, staffCtx)).rejects.toBeInstanceOf(ForbiddenError);
-    await expect(
-      getStudentDetail(handle.client, staffCtx, fixture.studentA.id),
-    ).rejects.toBeInstanceOf(ForbiddenError);
-    await expect(
-      registerStudent(handle.client, staffCtx, { fullName: "Blocked" }),
-    ).rejects.toBeInstanceOf(ForbiddenError);
-    await expect(
-      editStudent(handle.client, staffCtx, fixture.studentA.id, { fullName: "Blocked" }),
-    ).rejects.toBeInstanceOf(ForbiddenError);
-    await expect(
-      deactivateStudent(handle.client, staffCtx, fixture.studentA.id),
-    ).rejects.toBeInstanceOf(ForbiddenError);
-  });
-
-  it("isolates student reads and writes across cafeterias (AT-12)", async () => {
+  it("isolates student reads and writes across cafeterias", async () => {
     const ownerACtx = await requireAuth(handle.client, fixture.ownerA.token);
 
     await expect(

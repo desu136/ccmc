@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const session = await getCurrentSession();
   if (session) {
-    redirect("/meal-check");
+    redirect("/dashboard");
   }
   redirect("/login");
 }

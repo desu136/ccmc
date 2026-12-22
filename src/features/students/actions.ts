@@ -12,7 +12,8 @@ import {
 } from "@/features/students/service";
 
 export type StudentActionResult =
-  { ok: true; studentId: string; studentNumber: string } | { ok: false; error: string };
+  | { ok: true; studentId: string; studentNumber: string }
+  | { ok: false; error: string };
 
 function toSafeActionError(error: unknown, fallback: string): StudentActionResult {
   if (error instanceof AppError) {
@@ -28,6 +29,7 @@ export async function registerStudentAction(input: {
   try {
     const ctx = await requireApiSession("students:write");
     const created = await registerStudent(getDb(), ctx, input);
+    revalidatePath("/dashboard");
     revalidatePath("/students");
     return {
       ok: true,
@@ -46,6 +48,7 @@ export async function editStudentAction(
   try {
     const ctx = await requireApiSession("students:write");
     const updated = await editStudent(getDb(), ctx, studentId, input);
+    revalidatePath("/dashboard");
     revalidatePath("/students");
     revalidatePath(`/students/${studentId}`);
     return {
@@ -62,6 +65,7 @@ export async function deactivateStudentAction(studentId: string): Promise<Studen
   try {
     const ctx = await requireApiSession("students:write");
     const updated = await deactivateStudent(getDb(), ctx, studentId);
+    revalidatePath("/dashboard");
     revalidatePath("/students");
     revalidatePath(`/students/${studentId}`);
     return {
@@ -78,6 +82,7 @@ export async function reactivateStudentAction(studentId: string): Promise<Studen
   try {
     const ctx = await requireApiSession("students:write");
     const updated = await reactivateStudent(getDb(), ctx, studentId);
+    revalidatePath("/dashboard");
     revalidatePath("/students");
     revalidatePath(`/students/${studentId}`);
     return {

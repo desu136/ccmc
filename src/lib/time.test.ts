@@ -4,6 +4,7 @@ import {
   formatTimestampInTimeZone,
   getServiceDate,
   getServiceDateString,
+  getUtcBoundsForDateRange,
   isValidTimeZone,
 } from "@/lib/time";
 
@@ -50,5 +51,11 @@ describe("time helpers (Africa/Addis_Ababa while server runs in UTC)", () => {
     const formatted = formatTimestampInTimeZone(instant, "Africa/Addis_Ababa");
     expect(formatted).toContain("Dec 16, 2026");
     expect(formatted).toContain("00:05");
+  });
+
+  it("computes UTC bounds for local date ranges in Africa/Addis_Ababa", () => {
+    const bounds = getUtcBoundsForDateRange("Africa/Addis_Ababa", "2026-12-21", "2026-12-21");
+    expect(bounds.gte?.toISOString()).toBe("2026-12-20T21:00:00.000Z");
+    expect(bounds.lt?.toISOString()).toBe("2026-12-21T21:00:00.000Z");
   });
 });

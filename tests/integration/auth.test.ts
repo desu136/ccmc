@@ -23,7 +23,7 @@ describe("Authentication service (PostgreSQL integration)", () => {
 
   beforeEach(async () => {
     await handle.client.$executeRawUnsafe(
-      `TRUNCATE TABLE meal_records, payments, contract_meals, contracts, students, sessions, cafeteria_memberships, users, cafeterias, meal_types RESTART IDENTITY CASCADE`,
+      `TRUNCATE TABLE balance_transactions, students, sessions, cafeteria_memberships, users, cafeterias RESTART IDENTITY CASCADE`,
     );
 
     const seeded = await seedDatabase(handle.client, {
@@ -80,7 +80,7 @@ describe("Authentication service (PostgreSQL integration)", () => {
 
     await handle.client.user.create({
       data: {
-        fullName: "Inactive Staff",
+        fullName: "Inactive User",
         email: "inactive@authtest.local",
         passwordHash: await hashPassword(ownerPassword),
         isActive: false,

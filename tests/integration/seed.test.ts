@@ -14,7 +14,7 @@ describe("Database seed idempotency", () => {
 
   beforeEach(async () => {
     await handle.client.$executeRawUnsafe(
-      `TRUNCATE TABLE meal_records, payments, contract_meals, contracts, students, sessions, cafeteria_memberships, users, cafeterias, meal_types RESTART IDENTITY CASCADE`,
+      `TRUNCATE TABLE balance_transactions, students, sessions, cafeteria_memberships, users, cafeterias RESTART IDENTITY CASCADE`,
     );
   });
 
@@ -22,7 +22,7 @@ describe("Database seed idempotency", () => {
     await handle.disconnect();
   });
 
-  it("seeds meal types, one cafeteria, and one owner, and is safe to run twice", async () => {
+  it("seeds one cafeteria and one owner, and is safe to run twice", async () => {
     const config = {
       cafeteriaName: "Test Campus Cafeteria",
       ownerName: "Test Owner",
@@ -42,14 +42,12 @@ describe("Database seed idempotency", () => {
     expect(second.cafeteria.id).toBe(first.cafeteria.id);
     expect(second.owner.id).toBe(first.owner.id);
 
-    const [mealTypeCount, cafeteriaCount, userCount, membershipCount] = await Promise.all([
-      handle.client.mealType.count(),
+    const [cafeteriaCount, userCount, membershipCount] = await Promise.all([
       handle.client.cafeteria.count(),
       handle.client.user.count(),
       handle.client.cafeteriaMembership.count(),
     ]);
 
-    expect(mealTypeCount).toBe(3);
     expect(cafeteriaCount).toBe(1);
     expect(userCount).toBe(1);
     expect(membershipCount).toBe(1);

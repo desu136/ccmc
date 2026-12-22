@@ -22,7 +22,6 @@ test.describe("Mobile-first UI shell (360px viewport)", () => {
       expect(box!.height).toBeGreaterThanOrEqual(44);
     }
 
-    // Keyboard navigation across form fields and submit
     await emailInput.focus();
     await expect(emailInput).toBeFocused();
     await page.keyboard.press("Tab");
@@ -30,7 +29,6 @@ test.describe("Mobile-first UI shell (360px viewport)", () => {
     await page.keyboard.press("Tab");
     await expect(submitButton).toBeFocused();
 
-    // Submitting empty form via Enter displays visible validation feedback
     await page.keyboard.press("Enter");
     await expect(page.getByRole("alert").filter({ hasText: /Email is required/i })).toBeVisible();
   });
@@ -38,7 +36,7 @@ test.describe("Mobile-first UI shell (360px viewport)", () => {
   test("protected app routes redirect unauthenticated users to /login without overflow", async ({
     page,
   }) => {
-    for (const route of ["/meal-check", "/students", "/reports/daily", "/staff"]) {
+    for (const route of ["/dashboard", "/students", "/transactions"]) {
       await page.goto(route);
       await expect(page).toHaveURL(/\/login$/);
 

@@ -1,16 +1,15 @@
 /**
- * Centralized UI copy (English MVP baseline, IMPL-07 / NFR-COMP-04).
- * Keeping all labels and messages in one module prepares for future
- * Afaan Oromo or Amharic localization.
+ * Centralized UI copy (English MVP baseline).
+ * Keeping all labels and messages in one module prepares for future localization.
  */
 export const UI_STRINGS = {
-  appName: "Cafeteria Meal Management",
+  appName: "Cafeteria Balance",
   skipToContent: "Skip to main content",
   auth: {
-    signInTitle: "Cafeteria Meal Management",
-    signInSubtitle: "Sign in with your staff or owner account.",
+    signInTitle: "Cafeteria Balance",
+    signInSubtitle: "Sign in with your cafeteria owner account.",
     emailLabel: "Email",
-    emailPlaceholder: "staff@cafeteria.local",
+    emailPlaceholder: "owner@cafeteria.local",
     passwordLabel: "Password",
     signInButton: "Sign in",
     signingInButton: "Signing in...",
@@ -21,10 +20,11 @@ export const UI_STRINGS = {
   },
   nav: {
     primaryLabel: "Primary navigation",
-    mealCheck: "Meal Check",
+    dashboard: "Dashboard",
     students: "Students",
-    reports: "Reports",
-    staff: "Staff",
+    transactions: "Transactions",
+    profile: "My Profile",
+    changePassword: "Change Password",
   },
   states: {
     loadingDefault: "Loading...",
@@ -39,22 +39,7 @@ export const UI_STRINGS = {
   badges: {
     ACTIVE: "Active",
     INACTIVE: "Inactive",
-    DRAFT: "Draft",
-    SUSPENDED: "Suspended",
-    CANCELLED: "Cancelled",
-    EXPIRED: "Expired",
-    AVAILABLE: "Available",
-    SERVED: "Served",
-    UNAVAILABLE: "Unavailable",
-    VOIDED: "Voided",
-    PENDING: "Pending",
-    CONFIRMED: "Confirmed",
-    FAILED: "Failed",
-    REFUNDED: "Refunded",
-  },
-  meals: {
-    BREAKFAST: "Breakfast",
-    LUNCH: "Lunch",
-    DINNER: "Dinner",
+    CREDIT: "Credit",
+    DEBIT: "Debit",
   },
 } as const;
