@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { StatusBanner } from "@/components/ui/feedback-states";
@@ -14,6 +14,7 @@ import {
 } from "@/features/balance/api";
 import {
   StudentSearch,
+  type StudentBalanceUpdate,
   type StudentSearchResultItem,
 } from "@/features/students/components/student-search";
 import {
@@ -77,17 +78,35 @@ function BalanceOperationModalContent({
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [balanceUpdate, setBalanceUpdate] = useState<StudentBalanceUpdate | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitInFlightRef = useRef(false);
+  const balanceUpdateSeqRef = useRef(0);
+
+  const isCredit = mode === "CREDIT";
+  const returnToSearchOnDebit = !isCredit && !fixedStudent;
+
+  const returnToStudentSearch = useCallback(() => {
+    setSelectedStudent(null);
+    setAmount("");
+    setDescription("");
+    setError(null);
+  }, []);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !isSubmitting) {
-        onClose();
+        if (returnToSearchOnDebit && selectedStudent) {
+          returnToStudentSearch();
+        } else {
+          onClose();
+        }
       }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isSubmitting, onClose]);
+  }, [isSubmitting, onClose, returnToSearchOnDebit, returnToStudentSearch, selectedStudent]);
 
   const preview = useMemo(() => {
     if (!selectedStudent) return null;
@@ -133,14 +152,13 @@ function BalanceOperationModalContent({
     }
   }, [selectedStudent, amount, mode]);
 
-  const isCredit = mode === "CREDIT";
   const isInactive = selectedStudent?.status === "INACTIVE";
   const canSubmit =
     Boolean(selectedStudent) && !isInactive && Boolean(preview?.valid) && !isSubmitting;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedStudent || isSubmitting) return;
+    if (!selectedStudent || isSubmitting || submitInFlightRef.current) return;
 
     setError(null);
 
@@ -154,6 +172,7 @@ function BalanceOperationModalContent({
       return;
     }
 
+    submitInFlightRef.current = true;
     setIsSubmitting(true);
     try {
       const result = isCredit
@@ -185,10 +204,23 @@ function BalanceOperationModalContent({
         studentId: selectedStudent.id,
       });
       router.refresh();
-      onClose();
+
+      if (returnToSearchOnDebit) {
+        balanceUpdateSeqRef.current += 1;
+        setBalanceUpdate({
+          studentId: selectedStudent.id,
+          balance: result.newBalance,
+          seq: balanceUpdateSeqRef.current,
+        });
+        setSuccessMessage(message);
+        returnToStudentSearch();
+      } else {
+        onClose();
+      }
     } catch {
       setError("Network error. Check your connection and try again.");
     } finally {
+      submitInFlightRef.current = false;
       setIsSubmitting(false);
     }
   }
@@ -238,18 +270,27 @@ function BalanceOperationModalContent({
         </div>
 
         <div className="mt-4 space-y-4">
-          {!selectedStudent ? (
-            <StudentSearch
-              mode="select"
-              statusFilter="ACTIVE"
-              label="Select active student"
-              autoFocus
-              onSelectStudent={(student: StudentSearchResultItem) => {
-                setSelectedStudent(student);
-                setError(null);
-              }}
-            />
-          ) : (
+          {!fixedStudent ? (
+            <div className={selectedStudent ? "hidden" : "space-y-4"}>
+              {successMessage ? <StatusBanner tone="success" message={successMessage} /> : null}
+              <StudentSearch
+                mode="select"
+                statusFilter="ACTIVE"
+                label="Select active student"
+                autoFocus
+                balanceUpdate={balanceUpdate}
+                onSelectStudent={(student: StudentSearchResultItem) => {
+                  setSelectedStudent(student);
+                  setAmount("");
+                  setDescription("");
+                  setError(null);
+                  setSuccessMessage(null);
+                }}
+              />
+            </div>
+          ) : null}
+
+          {selectedStudent ? (
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               {error ? <StatusBanner tone="validation-error" message={error} /> : null}
 
@@ -270,9 +311,8 @@ function BalanceOperationModalContent({
                       variant="secondary"
                       disabled={isSubmitting}
                       onClick={() => {
-                        setSelectedStudent(null);
-                        setAmount("");
-                        setError(null);
+                        setSuccessMessage(null);
+                        returnToStudentSearch();
                       }}
                       className="min-h-9 px-2.5 py-1 text-xs"
                     >
@@ -377,7 +417,14 @@ function BalanceOperationModalContent({
                 <Button
                   type="button"
                   variant="secondary"
-                  onClick={onClose}
+                  onClick={() => {
+                    if (returnToSearchOnDebit) {
+                      setSuccessMessage(null);
+                      returnToStudentSearch();
+                    } else {
+                      onClose();
+                    }
+                  }}
                   disabled={isSubmitting}
                   fullWidth
                 >
@@ -385,7 +432,7 @@ function BalanceOperationModalContent({
                 </Button>
               </div>
             </form>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

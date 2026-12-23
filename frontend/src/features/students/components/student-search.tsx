@@ -28,6 +28,12 @@ interface SearchResponsePayload {
   hasMore: boolean;
 }
 
+export interface StudentBalanceUpdate {
+  studentId: string;
+  balance: string;
+  seq: number;
+}
+
 export interface StudentSearchProps {
   mode: "select" | "navigate";
   onSelectStudent?: (student: StudentSearchResultItem) => void;
@@ -35,6 +41,7 @@ export interface StudentSearchProps {
   label?: string;
   autoFocus?: boolean;
   resetSignal?: number;
+  balanceUpdate?: StudentBalanceUpdate | null;
 }
 
 const DEBOUNCE_MS = 250;
@@ -53,6 +60,7 @@ export function StudentSearch({
   label = "Find student by ID or name",
   autoFocus = false,
   resetSignal = 0,
+  balanceUpdate = null,
 }: StudentSearchProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<StudentSearchResultItem[]>([]);
@@ -69,6 +77,21 @@ export function StudentSearch({
   const requestCounterRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
   const prevResetSignalRef = useRef(resetSignal);
+  const prevBalanceUpdateSeqRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!balanceUpdate || balanceUpdate.seq === prevBalanceUpdateSeqRef.current) {
+      return;
+    }
+    prevBalanceUpdateSeqRef.current = balanceUpdate.seq;
+    setResults((prev) =>
+      prev.map((student) =>
+        student.id === balanceUpdate.studentId
+          ? { ...student, balance: balanceUpdate.balance }
+          : student,
+      ),
+    );
+  }, [balanceUpdate]);
 
   function resetSearchState() {
     abortControllerRef.current?.abort();
